@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Architecture rules
+- Public marketing pages wrap content in `SiteLayout` (src/components/site); static marketing copy lives in `src/lib/content.ts` so pages stay data-driven.
+- Feature pages use one dynamic route `/features/$slug` driven by the `features` array — add a feature by adding data, not a route file.
