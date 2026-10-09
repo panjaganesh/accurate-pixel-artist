@@ -38,8 +38,8 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
           <Link
             key={n.label}
             to={n.to}
-            params={n.section ? { section: n.section } : undefined}
-            onClick={onNavigate}
+            params={{ section: n.section ?? "" }}
+            {...(onNavigate ? { onClick: onNavigate } : {})}
             className={cn(
               "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition",
               active ? "bg-mint text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -54,7 +54,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function AppShell({ email, name, children }: { email: string; name?: string | null; children: ReactNode }) {
+export function AppShell({ email, name, children }: { email: string; name?: string | null | undefined; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const qc = useQueryClient();
   const navigate = useNavigate();

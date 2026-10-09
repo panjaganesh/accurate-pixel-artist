@@ -18,7 +18,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
   );
 }
 
-export function Field({ id, label, error, ...props }: { id: string; label: string; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+export function Field({ id, label, error, ...props }: { id: string; label: string; error?: string | undefined } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
@@ -28,7 +28,7 @@ export function Field({ id, label, error, ...props }: { id: string; label: strin
   );
 }
 
-export function PasswordField({ id = "password", label = "Password", error, ...props }: { id?: string; label?: string; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+export function PasswordField({ id = "password", label = "Password", error, ...props }: { id?: string; label?: string; error?: string | undefined } & React.InputHTMLAttributes<HTMLInputElement>) {
   const [show, setShow] = useState(false);
   return (
     <div className="space-y-2">
