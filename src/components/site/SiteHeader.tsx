@@ -4,6 +4,7 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import { Logo } from "./Logo";
 import { Button } from "@/components/ui/button";
 import { features } from "@/lib/content";
+import { useUser } from "@/lib/auth";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +21,7 @@ const links = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const { data: user } = useUser();
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur">
       <div className="container-site flex h-16 items-center justify-between">
@@ -55,8 +57,14 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="hidden items-center gap-2 md:flex">
-          <Button variant="ghost" asChild><Link to="/login">Sign in</Link></Button>
-          <Button asChild><Link to="/signup">Get started</Link></Button>
+          {user ? (
+            <Button asChild><Link to="/app/dashboard">Go to dashboard</Link></Button>
+          ) : (
+            <>
+              <Button variant="ghost" asChild><Link to="/login">Sign in</Link></Button>
+              <Button asChild><Link to="/signup">Get started</Link></Button>
+            </>
+          )}
         </div>
         <button
           className="flex h-11 w-11 items-center justify-center rounded-lg md:hidden"
@@ -83,10 +91,14 @@ export function SiteHeader() {
                 {l.label}
               </Link>
             ))}
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <Button variant="outline" asChild><Link to="/login">Sign in</Link></Button>
-              <Button asChild><Link to="/signup">Get started</Link></Button>
-            </div>
+            {user ? (
+              <Button className="mt-3" asChild><Link to="/app/dashboard">Go to dashboard</Link></Button>
+            ) : (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Button variant="outline" asChild><Link to="/login">Sign in</Link></Button>
+                <Button asChild><Link to="/signup">Get started</Link></Button>
+              </div>
+            )}
           </div>
         </nav>
       )}
