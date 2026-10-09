@@ -14,16 +14,195 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      applications: {
+        Row: {
+          applied_on: string | null
+          company: string
+          created_at: string
+          follow_up_on: string | null
+          id: string
+          interview_at: string | null
+          interview_tz: string | null
+          job_id: string | null
+          notes: string | null
+          source_url: string | null
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          applied_on?: string | null
+          company: string
+          created_at?: string
+          follow_up_on?: string | null
+          id?: string
+          interview_at?: string | null
+          interview_tz?: string | null
+          job_id?: string | null
+          notes?: string | null
+          source_url?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          applied_on?: string | null
+          company?: string
+          created_at?: string
+          follow_up_on?: string | null
+          id?: string
+          interview_at?: string | null
+          interview_tz?: string | null
+          job_id?: string | null
+          notes?: string | null
+          source_url?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          employment_types: string[]
+          experience_level: string | null
+          full_name: string | null
+          headline: string | null
+          id: string
+          industries: string[]
+          linkedin_url: string | null
+          location: string | null
+          needs_sponsorship: boolean | null
+          onboarding_completed: boolean
+          onboarding_step: number
+          portfolio_url: string | null
+          preferred_locations: string[]
+          salary_currency: string
+          salary_max: number | null
+          salary_min: number | null
+          salary_period: string
+          skills: string[]
+          target_roles: string[]
+          updated_at: string
+          work_authorization: string | null
+          work_modes: string[]
+          years_experience: number | null
+        }
+        Insert: {
+          created_at?: string
+          employment_types?: string[]
+          experience_level?: string | null
+          full_name?: string | null
+          headline?: string | null
+          id: string
+          industries?: string[]
+          linkedin_url?: string | null
+          location?: string | null
+          needs_sponsorship?: boolean | null
+          onboarding_completed?: boolean
+          onboarding_step?: number
+          portfolio_url?: string | null
+          preferred_locations?: string[]
+          salary_currency?: string
+          salary_max?: number | null
+          salary_min?: number | null
+          salary_period?: string
+          skills?: string[]
+          target_roles?: string[]
+          updated_at?: string
+          work_authorization?: string | null
+          work_modes?: string[]
+          years_experience?: number | null
+        }
+        Update: {
+          created_at?: string
+          employment_types?: string[]
+          experience_level?: string | null
+          full_name?: string | null
+          headline?: string | null
+          id?: string
+          industries?: string[]
+          linkedin_url?: string | null
+          location?: string | null
+          needs_sponsorship?: boolean | null
+          onboarding_completed?: boolean
+          onboarding_step?: number
+          portfolio_url?: string | null
+          preferred_locations?: string[]
+          salary_currency?: string
+          salary_max?: number | null
+          salary_min?: number | null
+          salary_period?: string
+          skills?: string[]
+          target_roles?: string[]
+          updated_at?: string
+          work_authorization?: string | null
+          work_modes?: string[]
+          years_experience?: number | null
+        }
+        Relationships: []
+      }
+      saved_jobs: {
+        Row: {
+          created_at: string
+          id: string
+          job_id: string
+          notes: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          job_id: string
+          notes?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          job_id?: string
+          notes?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +329,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
