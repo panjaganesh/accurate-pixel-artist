@@ -1,8 +1,15 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { SiteLayout } from "@/components/site/SiteLayout";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { z } from "zod";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { AuthShell, Divider, Field, PasswordField } from "@/components/auth/AuthCard";
+import { GoogleButton } from "@/components/auth/GoogleButton";
+import { friendlyAuthError, safeRedirect } from "@/lib/auth";
+import { postAuthDestination } from "@/lib/post-auth";
 
 export const Route = createFileRoute("/login")({
+  validateSearch: z.object({ redirect: z.string().optional() }),
   head: () => ({
     meta: [
       { title: "Sign in — CareerPilot" },
@@ -11,15 +18,46 @@ export const Route = createFileRoute("/login")({
       { property: "og:description", content: "Sign in to your CareerPilot account." },
     ],
   }),
-  component: () => (
-    <SiteLayout>
-      <section className="container-site flex max-w-md flex-col py-20">
-        <h1 className="text-3xl font-bold">Welcome back</h1>
-        <div className="mt-6 rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground shadow-card">
-          Sign-in is being connected in the next build phase.
-        </div>
-        <Button variant="outline" className="mt-6" asChild><Link to="/signup">Create an account instead</Link></Button>
-      </section>
-    </SiteLayout>
-  ),
+  component: Login,
 });
+
+function Login() {
+  const { redirect } = Route.useSearch();
+  const navigate = useNavigate();
+  const target = safeRedirect(redirect);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const finish = async () => navigate({ to: await postAuthDestination(target), replace: true });
+
+  return (
+    <AuthShell title="Welcome back" subtitle={<>New here? <Link to="/signup" className="font-semibold text-primary hover:underline">Create an account</Link></>}>
+      <GoogleButton redirect={target} onSignedIn={finish} />
+      <Divider />
+      <form
+        className="space-y-4"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          const email = String(fd.get("email") ?? "").trim();
+          const password = String(fd.get("password") ?? "");
+          if (!email || !password) return setError("Enter your email and password.");
+          setBusy(true);
+          setError(null);
+          const { error } = await supabase.auth.signInWithPassword({ email, password });
+          setBusy(false);
+          if (error) return setError(friendlyAuthError(error.message));
+          await finish();
+        }}
+      >
+        <Field id="email" label="Email" type="email" autoComplete="email" required />
+        <PasswordField autoComplete="current-password" required />
+        <div className="text-right text-sm">
+          <Link to="/forgot-password" className="text-primary hover:underline">Forgot password?</Link>
+        </div>
+        {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+        <Button type="submit" className="w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
+      </form>
+    </AuthShell>
+  );
+}
