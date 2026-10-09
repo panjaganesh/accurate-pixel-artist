@@ -57,8 +57,8 @@ function Contact() {
           ))}
           <div className="space-y-2">
             <Label htmlFor="message">Message</Label>
-            <Textarea id="message" name="message" rows={5} aria-invalid={!!errors.message} />
-            {errors.message && <p className="text-sm text-destructive">{errors.message}</p>}
+            <Textarea id="message" name="message" rows={5} aria-invalid={!!errors["message"]} />
+            {errors["message"] && <p className="text-sm text-destructive">{errors["message"]}</p>}
           </div>
           {ready ? (
             <Button asChild className="w-full"><a href={ready}>Open in your email app</a></Button>
