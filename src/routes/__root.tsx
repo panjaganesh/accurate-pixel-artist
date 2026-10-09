@@ -22,6 +22,11 @@ function NotFoundComponent() {
         <p className="mt-2 text-sm text-muted-foreground">
           The page you're looking for doesn't exist or has been moved.
         </p>
+        <div className="mt-4 flex justify-center gap-4 text-sm">
+          <Link to="/pricing" className="text-primary hover:underline">Pricing</Link>
+          <Link to="/faq" className="text-primary hover:underline">FAQ</Link>
+          <Link to="/blog" className="text-primary hover:underline">Resources</Link>
+        </div>
         <div className="mt-6">
           <Link
             to="/"
@@ -78,20 +83,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "CareerPilot" },
+      { name: "description", content: "AI-assisted job search: explained matches, resume tailoring and application tracking." },
+      { property: "og:title", content: "CareerPilot" },
+      { property: "og:description", content: "AI-assisted job search: explained matches, resume tailoring and application tracking." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
