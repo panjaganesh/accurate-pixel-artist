@@ -25,7 +25,7 @@ function Home() {
   const [q, setQ] = useState("");
   const [location, setLocation] = useState("");
   const [mode, setMode] = useState("any");
-  const all = [...features.slice(0, 3), features[4], features[3]];
+  const all = features;
 
   return (
     <SiteLayout>
