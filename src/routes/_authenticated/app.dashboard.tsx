@@ -1,0 +1,135 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
+import { ArrowRight, Bookmark, CalendarClock, FileText, KanbanSquare, Sparkles, Target } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Card, PageHeader } from "@/components/app/AppShell";
+import { profileCompletion, profileQuery } from "@/lib/auth";
+
+const STATUSES = ["saved", "preparing", "applied", "screening", "interview", "offer", "rejected", "withdrawn"] as const;
+
+const statsQuery = (userId: string) =>
+  queryOptions({
+    queryKey: ["dashboard-stats", userId],
+    queryFn: async () => {
+      const [saved, apps] = await Promise.all([
+        supabase.from("saved_jobs").select("id", { count: "exact", head: true }),
+        supabase.from("applications").select("id,title,company,status,interview_at,interview_tz"),
+      ]);
+      if (saved.error) throw saved.error;
+      if (apps.error) throw apps.error;
+      const rows = apps.data ?? [];
+      const byStatus = Object.fromEntries(STATUSES.map((s) => [s, rows.filter((r) => r.status === s).length]));
+      const now = Date.now();
+      const upcoming = rows
+        .filter((r) => r.interview_at && new Date(r.interview_at).getTime() > now)
+        .sort((a, b) => +new Date(a.interview_at!) - +new Date(b.interview_at!))
+        .slice(0, 3);
+      return { savedCount: saved.count ?? 0, total: rows.length, byStatus, upcoming };
+    },
+  });
+
+export const Route = createFileRoute("/_authenticated/app/dashboard")({
+  head: () => ({ meta: [{ title: "Dashboard — CareerPilot" }, { name: "robots", content: "noindex" }] }),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(profileQuery(context.user.id)),
+      context.queryClient.ensureQueryData(statsQuery(context.user.id)),
+    ]),
+  component: Dashboard,
+});
+
+function Dashboard() {
+  const { user } = Route.useRouteContext();
+  const { data: profile } = useSuspenseQuery(profileQuery(user.id));
+  const { data: stats } = useSuspenseQuery(statsQuery(user.id));
+  const completion = profileCompletion(profile);
+  const first = profile?.full_name?.split(" ")[0];
+
+  const steps = [
+    !profile?.onboarding_completed && { label: "Finish setting up your profile", to: "/onboarding" as const },
+    completion.percent < 100 && profile?.onboarding_completed && { label: `Add: ${completion.missing.slice(0, 2).join(", ")}`, to: "/onboarding" as const },
+    stats.savedCount === 0 && { label: "Browse jobs and save a few that interest you", section: "jobs" },
+    stats.total === 0 && { label: "Start tracking your first application", section: "applications" },
+    { label: "Upload or build your resume", section: "resumes" },
+  ].filter(Boolean) as { label: string; to?: "/onboarding"; section?: string }[];
+
+  return (
+    <div className="mx-auto max-w-6xl">
+      <PageHeader title={first ? `Welcome back, ${first}` : "Welcome to CareerPilot"} description="Here's where your search stands today." />
+
+      {!profile?.onboarding_completed && (
+        <Card className="mb-6 flex flex-wrap items-center justify-between gap-4 border-primary/30 bg-mint">
+          <div>
+            <p className="font-semibold">Let's personalize your matches</p>
+            <p className="text-sm text-muted-foreground">A few minutes of setup unlocks explained match scores.</p>
+          </div>
+          <Button asChild><Link to="/onboarding">Continue setup <ArrowRight /></Link></Button>
+        </Card>
+      )}
+
+      <div className="grid gap-6 md:grid-cols-3">
+        <Card>
+          <div className="flex items-center justify-between"><p className="text-sm font-medium text-muted-foreground">Profile completion</p><Target className="h-4 w-4 text-primary" /></div>
+          <p className="mt-3 font-display text-3xl font-bold">{completion.percent}%</p>
+          <Progress value={completion.percent} className="mt-3 h-2" aria-label="Profile completion" />
+          {completion.missing.length > 0 && <p className="mt-3 text-xs text-muted-foreground">Missing: {completion.missing.slice(0, 3).join(", ")}{completion.missing.length > 3 ? "…" : ""}</p>}
+        </Card>
+        <Card>
+          <div className="flex items-center justify-between"><p className="text-sm font-medium text-muted-foreground">Saved jobs</p><Bookmark className="h-4 w-4 text-primary" /></div>
+          <p className="mt-3 font-display text-3xl font-bold">{stats.savedCount}</p>
+          <Link to="/app/$section" params={{ section: "saved" }} className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">View saved <ArrowRight className="h-4 w-4" /></Link>
+        </Card>
+        <Card>
+          <div className="flex items-center justify-between"><p className="text-sm font-medium text-muted-foreground">Applications</p><KanbanSquare className="h-4 w-4 text-primary" /></div>
+          <p className="mt-3 font-display text-3xl font-bold">{stats.total}</p>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {STATUSES.filter((s) => stats.byStatus[s]).map((s) => (
+              <span key={s} className="rounded-md bg-muted px-2 py-0.5 text-xs capitalize text-muted-foreground">{s}: {stats.byStatus[s]}</span>
+            ))}
+            {stats.total === 0 && <span className="text-xs text-muted-foreground">No applications tracked yet.</span>}
+          </div>
+        </Card>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <Card>
+          <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /><h2 className="font-semibold">Recommended jobs</h2></div>
+          <div className="mt-6 rounded-xl border border-dashed border-border p-8 text-center">
+            <p className="font-medium">Job recommendations are coming next</p>
+            <p className="mt-1 text-sm text-muted-foreground">Once job discovery is live, roles that fit your {profile?.target_roles.length ? profile.target_roles.join(", ") : "target roles"} will appear here with explained match scores.</p>
+          </div>
+        </Card>
+        <div className="space-y-6">
+          <Card>
+            <div className="flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /><h2 className="font-semibold">Upcoming interviews</h2></div>
+            {stats.upcoming.length === 0 ? (
+              <p className="mt-4 text-sm text-muted-foreground">No interviews scheduled. Add dates in your application tracker.</p>
+            ) : (
+              <ul className="mt-4 space-y-3">
+                {stats.upcoming.map((u) => (
+                  <li key={u.id} className="text-sm"><p className="font-medium">{u.title} · {u.company}</p><p className="text-muted-foreground">{new Date(u.interview_at!).toLocaleString()} {u.interview_tz ?? ""}</p></li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Card>
+            <div className="flex items-center gap-2"><FileText className="h-4 w-4 text-primary" /><h2 className="font-semibold">Next steps</h2></div>
+            <ul className="mt-4 space-y-1">
+              {steps.map((s) => (
+                <li key={s.label}>
+                  {s.to ? (
+                    <Link to={s.to} className="flex min-h-11 items-center justify-between rounded-lg px-2 text-sm hover:bg-muted">{s.label}<ArrowRight className="h-4 w-4 text-muted-foreground" /></Link>
+                  ) : (
+                    <Link to="/app/$section" params={{ section: s.section! }} className="flex min-h-11 items-center justify-between rounded-lg px-2 text-sm hover:bg-muted">{s.label}<ArrowRight className="h-4 w-4 text-muted-foreground" /></Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
