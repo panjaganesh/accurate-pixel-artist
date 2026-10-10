@@ -210,7 +210,7 @@ function Onboarding() {
             </Step>
           )}
           {step === 7 && (
-            <Step title="Your background" hint="Resume upload arrives with Resume Studio. For now, add a few details manually — or skip.">
+            <Step title="Your background" hint="Check anything filled from your resume and add what’s missing — or skip.">
               <Text id="headline" label="Professional headline" placeholder="e.g. Product designer focused on health tech" value={d.headline} onChange={(v) => set({ headline: v })} />
               <NumberField id="years" label="Years of relevant experience" value={d.years_experience} onChange={(v) => set({ years_experience: v })} />
               <div className="space-y-2"><Label htmlFor="skills">Key skills</Label><TagInput id="skills" value={d.skills ?? []} onChange={(v) => set({ skills: v })} placeholder="e.g. Figma, SQL, Python" /></div>
