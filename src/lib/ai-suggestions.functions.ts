@@ -69,7 +69,8 @@ export const generateAiSuggestions = createServerFn({ method: "POST" })
           { role: "user", content: `PROFILE:\n${JSON.stringify(profileData)}\n\nJOBS:\n${JSON.stringify(jobsData)}` },
         ],
       });
-      const output = await result.output.catch((e) => { throw streamError ?? e; });
+      let output: z.infer<typeof schema>;
+      try { output = await result.output; } catch (e) { throw streamError ?? e; }
       const validIds = new Set(open.map((j) => j.id));
       const seen = new Set<string>();
       const suggestions = output.suggestions
