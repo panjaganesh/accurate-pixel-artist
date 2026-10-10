@@ -33,8 +33,10 @@ import { Route as AuthenticatedAppApplicationsRouteImport } from './routes/_auth
 import { Route as AuthenticatedAppDashboardRouteImport } from './routes/_authenticated/app.dashboard'
 import { Route as AuthenticatedAppJobsRouteImport } from './routes/_authenticated/app.jobs'
 import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/app.profile'
+import { Route as AuthenticatedAppResumesRouteImport } from './routes/_authenticated/app.resumes'
 import { Route as AuthenticatedAppSavedRouteImport } from './routes/_authenticated/app.saved'
 import { Route as AuthenticatedAppJobsIdRouteImport } from './routes/_authenticated/app.jobs_.$id'
+import { Route as AuthenticatedAppResumesJobIdRouteImport } from './routes/_authenticated/app.resumes_.$jobId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -157,6 +159,11 @@ const AuthenticatedAppProfileRoute = AuthenticatedAppProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppResumesRoute = AuthenticatedAppResumesRouteImport.update({
+  id: '/resumes',
+  path: '/resumes',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppSavedRoute = AuthenticatedAppSavedRouteImport.update({
   id: '/saved',
   path: '/saved',
@@ -167,6 +174,12 @@ const AuthenticatedAppJobsIdRoute = AuthenticatedAppJobsIdRouteImport.update({
   path: '/jobs/$id',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppResumesJobIdRoute =
+  AuthenticatedAppResumesJobIdRouteImport.update({
+    id: '/resumes_/$jobId',
+    path: '/resumes/$jobId',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -191,9 +204,11 @@ export interface FileRoutesByFullPath {
   '/app/dashboard': typeof AuthenticatedAppDashboardRoute
   '/app/jobs': typeof AuthenticatedAppJobsRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
+  '/app/resumes': typeof AuthenticatedAppResumesRoute
   '/app/saved': typeof AuthenticatedAppSavedRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/app/jobs/$id': typeof AuthenticatedAppJobsIdRoute
+  '/app/resumes/$jobId': typeof AuthenticatedAppResumesJobIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -217,9 +232,11 @@ export interface FileRoutesByTo {
   '/app/dashboard': typeof AuthenticatedAppDashboardRoute
   '/app/jobs': typeof AuthenticatedAppJobsRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
+  '/app/resumes': typeof AuthenticatedAppResumesRoute
   '/app/saved': typeof AuthenticatedAppSavedRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/app/jobs/$id': typeof AuthenticatedAppJobsIdRoute
+  '/app/resumes/$jobId': typeof AuthenticatedAppResumesJobIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -246,9 +263,11 @@ export interface FileRoutesById {
   '/_authenticated/app/dashboard': typeof AuthenticatedAppDashboardRoute
   '/_authenticated/app/jobs': typeof AuthenticatedAppJobsRoute
   '/_authenticated/app/profile': typeof AuthenticatedAppProfileRoute
+  '/_authenticated/app/resumes': typeof AuthenticatedAppResumesRoute
   '/_authenticated/app/saved': typeof AuthenticatedAppSavedRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/app/jobs_/$id': typeof AuthenticatedAppJobsIdRoute
+  '/_authenticated/app/resumes_/$jobId': typeof AuthenticatedAppResumesJobIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -275,9 +294,11 @@ export interface FileRouteTypes {
     | '/app/dashboard'
     | '/app/jobs'
     | '/app/profile'
+    | '/app/resumes'
     | '/app/saved'
     | '/app/'
     | '/app/jobs/$id'
+    | '/app/resumes/$jobId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -301,9 +322,11 @@ export interface FileRouteTypes {
     | '/app/dashboard'
     | '/app/jobs'
     | '/app/profile'
+    | '/app/resumes'
     | '/app/saved'
     | '/app'
     | '/app/jobs/$id'
+    | '/app/resumes/$jobId'
   id:
     | '__root__'
     | '/'
@@ -329,9 +352,11 @@ export interface FileRouteTypes {
     | '/_authenticated/app/dashboard'
     | '/_authenticated/app/jobs'
     | '/_authenticated/app/profile'
+    | '/_authenticated/app/resumes'
     | '/_authenticated/app/saved'
     | '/_authenticated/app/'
     | '/_authenticated/app/jobs_/$id'
+    | '/_authenticated/app/resumes_/$jobId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -523,6 +548,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppProfileRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/resumes': {
+      id: '/_authenticated/app/resumes'
+      path: '/resumes'
+      fullPath: '/app/resumes'
+      preLoaderRoute: typeof AuthenticatedAppResumesRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/saved': {
       id: '/_authenticated/app/saved'
       path: '/saved'
@@ -537,6 +569,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppJobsIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/resumes_/$jobId': {
+      id: '/_authenticated/app/resumes_/$jobId'
+      path: '/resumes/$jobId'
+      fullPath: '/app/resumes/$jobId'
+      preLoaderRoute: typeof AuthenticatedAppResumesJobIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
   }
 }
 
@@ -546,9 +585,11 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppDashboardRoute: typeof AuthenticatedAppDashboardRoute
   AuthenticatedAppJobsRoute: typeof AuthenticatedAppJobsRoute
   AuthenticatedAppProfileRoute: typeof AuthenticatedAppProfileRoute
+  AuthenticatedAppResumesRoute: typeof AuthenticatedAppResumesRoute
   AuthenticatedAppSavedRoute: typeof AuthenticatedAppSavedRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
   AuthenticatedAppJobsIdRoute: typeof AuthenticatedAppJobsIdRoute
+  AuthenticatedAppResumesJobIdRoute: typeof AuthenticatedAppResumesJobIdRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
@@ -557,9 +598,11 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppDashboardRoute: AuthenticatedAppDashboardRoute,
   AuthenticatedAppJobsRoute: AuthenticatedAppJobsRoute,
   AuthenticatedAppProfileRoute: AuthenticatedAppProfileRoute,
+  AuthenticatedAppResumesRoute: AuthenticatedAppResumesRoute,
   AuthenticatedAppSavedRoute: AuthenticatedAppSavedRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
   AuthenticatedAppJobsIdRoute: AuthenticatedAppJobsIdRoute,
+  AuthenticatedAppResumesJobIdRoute: AuthenticatedAppResumesJobIdRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =
