@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FileText } from "lucide-react";
+import { FileText, Loader2, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { ACCEPTED_RESUME_TYPES, extractResumeText } from "@/lib/resume-file";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -49,6 +50,23 @@ function ResumeStudio() {
     onError: () => toast.error("Couldn't save your resume"),
   });
 
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [extracting, setExtracting] = useState(false);
+  const onFilePicked = async (file: File | undefined) => {
+    if (!file) return;
+    setExtracting(true);
+    try {
+      const extracted = await extractResumeText(file);
+      setText(extracted);
+      toast.success(`Read ${file.name} — review the text below, then save.`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't read that file");
+    } finally {
+      setExtracting(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  };
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
@@ -56,7 +74,18 @@ function ResumeStudio() {
         <p className="mt-1 text-sm text-muted-foreground">Paste your current resume once. Then open any job and press “Tailor resume” for a version written for that role, using only your real experience.</p>
       </div>
       <section className="rounded-2xl border border-border bg-card p-6 shadow-card">
-        <label htmlFor="base" className="font-semibold">Your current resume</label>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label htmlFor="base" className="font-semibold">Your current resume</label>
+          <div>
+            <input ref={fileInput} type="file" accept={ACCEPTED_RESUME_TYPES} className="sr-only" aria-label="Upload resume file"
+              onChange={(e) => void onFilePicked(e.target.files?.[0])} />
+            <Button type="button" variant="outline" size="sm" disabled={extracting} onClick={() => fileInput.current?.click()}>
+              {extracting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+              {extracting ? "Reading file…" : "Upload a file"}
+            </Button>
+          </div>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">PDF, Word (.docx), or plain text, up to 5 MB. The text appears below so you can check it before saving.</p>
         <Textarea id="base" className="mt-3 min-h-80 font-mono text-sm" value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste your full resume text: experience, education, skills, contact details…" maxLength={20000} />
         <div className="mt-3 flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">{text.length.toLocaleString()} / 20,000</span>
