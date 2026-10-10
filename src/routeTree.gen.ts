@@ -37,6 +37,7 @@ import { Route as AuthenticatedAppResumesRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAppSavedRouteImport } from './routes/_authenticated/app.saved'
 import { Route as AuthenticatedAppJobsIdRouteImport } from './routes/_authenticated/app.jobs_.$id'
 import { Route as AuthenticatedAppResumesJobIdRouteImport } from './routes/_authenticated/app.resumes_.$jobId'
+import { Route as ApiPublicHooksSyncJobsRouteImport } from './routes/api/public/hooks/sync-jobs'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -180,6 +181,11 @@ const AuthenticatedAppResumesJobIdRoute =
     path: '/resumes/$jobId',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const ApiPublicHooksSyncJobsRoute = ApiPublicHooksSyncJobsRouteImport.update({
+  id: '/api/public/hooks/sync-jobs',
+  path: '/api/public/hooks/sync-jobs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -209,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AuthenticatedAppIndexRoute
   '/app/jobs/$id': typeof AuthenticatedAppJobsIdRoute
   '/app/resumes/$jobId': typeof AuthenticatedAppResumesJobIdRoute
+  '/api/public/hooks/sync-jobs': typeof ApiPublicHooksSyncJobsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -237,6 +244,7 @@ export interface FileRoutesByTo {
   '/app': typeof AuthenticatedAppIndexRoute
   '/app/jobs/$id': typeof AuthenticatedAppJobsIdRoute
   '/app/resumes/$jobId': typeof AuthenticatedAppResumesJobIdRoute
+  '/api/public/hooks/sync-jobs': typeof ApiPublicHooksSyncJobsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -268,6 +276,7 @@ export interface FileRoutesById {
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/app/jobs_/$id': typeof AuthenticatedAppJobsIdRoute
   '/_authenticated/app/resumes_/$jobId': typeof AuthenticatedAppResumesJobIdRoute
+  '/api/public/hooks/sync-jobs': typeof ApiPublicHooksSyncJobsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -299,6 +308,7 @@ export interface FileRouteTypes {
     | '/app/'
     | '/app/jobs/$id'
     | '/app/resumes/$jobId'
+    | '/api/public/hooks/sync-jobs'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -327,6 +337,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/app/jobs/$id'
     | '/app/resumes/$jobId'
+    | '/api/public/hooks/sync-jobs'
   id:
     | '__root__'
     | '/'
@@ -357,6 +368,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/'
     | '/_authenticated/app/jobs_/$id'
     | '/_authenticated/app/resumes_/$jobId'
+    | '/api/public/hooks/sync-jobs'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -376,6 +388,7 @@ export interface RootRouteChildren {
   BlogSlugRoute: typeof BlogSlugRoute
   FeaturesSlugRoute: typeof FeaturesSlugRoute
   BlogIndexRoute: typeof BlogIndexRoute
+  ApiPublicHooksSyncJobsRoute: typeof ApiPublicHooksSyncJobsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -576,6 +589,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppResumesJobIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/api/public/hooks/sync-jobs': {
+      id: '/api/public/hooks/sync-jobs'
+      path: '/api/public/hooks/sync-jobs'
+      fullPath: '/api/public/hooks/sync-jobs'
+      preLoaderRoute: typeof ApiPublicHooksSyncJobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -638,6 +658,7 @@ const rootRouteChildren: RootRouteChildren = {
   BlogSlugRoute: BlogSlugRoute,
   FeaturesSlugRoute: FeaturesSlugRoute,
   BlogIndexRoute: BlogIndexRoute,
+  ApiPublicHooksSyncJobsRoute: ApiPublicHooksSyncJobsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
