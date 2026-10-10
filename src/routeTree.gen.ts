@@ -30,7 +30,9 @@ import { Route as FeaturesSlugRouteImport } from './routes/features.$slug'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppSectionRouteImport } from './routes/_authenticated/app.$section'
 import { Route as AuthenticatedAppDashboardRouteImport } from './routes/_authenticated/app.dashboard'
+import { Route as AuthenticatedAppJobsRouteImport } from './routes/_authenticated/app.jobs'
 import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/app.profile'
+import { Route as AuthenticatedAppJobsIdRouteImport } from './routes/_authenticated/app.jobs_.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -137,9 +139,19 @@ const AuthenticatedAppDashboardRoute =
     path: '/dashboard',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppJobsRoute = AuthenticatedAppJobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppProfileRoute = AuthenticatedAppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppJobsIdRoute = AuthenticatedAppJobsIdRouteImport.update({
+  id: '/jobs_/$id',
+  path: '/jobs/$id',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 
@@ -163,8 +175,10 @@ export interface FileRoutesByFullPath {
   '/blog/': typeof BlogIndexRoute
   '/app/$section': typeof AuthenticatedAppSectionRoute
   '/app/dashboard': typeof AuthenticatedAppDashboardRoute
+  '/app/jobs': typeof AuthenticatedAppJobsRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
   '/app/': typeof AuthenticatedAppIndexRoute
+  '/app/jobs/$id': typeof AuthenticatedAppJobsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -185,8 +199,10 @@ export interface FileRoutesByTo {
   '/blog': typeof BlogIndexRoute
   '/app/$section': typeof AuthenticatedAppSectionRoute
   '/app/dashboard': typeof AuthenticatedAppDashboardRoute
+  '/app/jobs': typeof AuthenticatedAppJobsRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
   '/app': typeof AuthenticatedAppIndexRoute
+  '/app/jobs/$id': typeof AuthenticatedAppJobsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -210,8 +226,10 @@ export interface FileRoutesById {
   '/blog/': typeof BlogIndexRoute
   '/_authenticated/app/$section': typeof AuthenticatedAppSectionRoute
   '/_authenticated/app/dashboard': typeof AuthenticatedAppDashboardRoute
+  '/_authenticated/app/jobs': typeof AuthenticatedAppJobsRoute
   '/_authenticated/app/profile': typeof AuthenticatedAppProfileRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
+  '/_authenticated/app/jobs_/$id': typeof AuthenticatedAppJobsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -235,8 +253,10 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/app/$section'
     | '/app/dashboard'
+    | '/app/jobs'
     | '/app/profile'
     | '/app/'
+    | '/app/jobs/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -257,8 +277,10 @@ export interface FileRouteTypes {
     | '/blog'
     | '/app/$section'
     | '/app/dashboard'
+    | '/app/jobs'
     | '/app/profile'
     | '/app'
+    | '/app/jobs/$id'
   id:
     | '__root__'
     | '/'
@@ -281,8 +303,10 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/_authenticated/app/$section'
     | '/_authenticated/app/dashboard'
+    | '/_authenticated/app/jobs'
     | '/_authenticated/app/profile'
     | '/_authenticated/app/'
+    | '/_authenticated/app/jobs_/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -453,11 +477,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppDashboardRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/jobs': {
+      id: '/_authenticated/app/jobs'
+      path: '/jobs'
+      fullPath: '/app/jobs'
+      preLoaderRoute: typeof AuthenticatedAppJobsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/profile': {
       id: '/_authenticated/app/profile'
       path: '/profile'
       fullPath: '/app/profile'
       preLoaderRoute: typeof AuthenticatedAppProfileRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/jobs_/$id': {
+      id: '/_authenticated/app/jobs_/$id'
+      path: '/jobs/$id'
+      fullPath: '/app/jobs/$id'
+      preLoaderRoute: typeof AuthenticatedAppJobsIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
   }
@@ -466,15 +504,19 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAppRouteChildren {
   AuthenticatedAppSectionRoute: typeof AuthenticatedAppSectionRoute
   AuthenticatedAppDashboardRoute: typeof AuthenticatedAppDashboardRoute
+  AuthenticatedAppJobsRoute: typeof AuthenticatedAppJobsRoute
   AuthenticatedAppProfileRoute: typeof AuthenticatedAppProfileRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
+  AuthenticatedAppJobsIdRoute: typeof AuthenticatedAppJobsIdRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppSectionRoute: AuthenticatedAppSectionRoute,
   AuthenticatedAppDashboardRoute: AuthenticatedAppDashboardRoute,
+  AuthenticatedAppJobsRoute: AuthenticatedAppJobsRoute,
   AuthenticatedAppProfileRoute: AuthenticatedAppProfileRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
+  AuthenticatedAppJobsIdRoute: AuthenticatedAppJobsIdRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =
