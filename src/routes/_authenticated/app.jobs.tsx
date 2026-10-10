@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { JobCard } from "@/components/jobs/JobCard";
 import { JobDetail } from "@/components/jobs/JobDetail";
 import { JobFilters } from "@/components/jobs/JobFilters";
+import { AiSuggestions } from "@/components/jobs/AiSuggestions";
 import { useSavedSet, useToggleSave } from "@/components/jobs/useJobActions";
 import { profileQuery } from "@/lib/auth";
 import { jobSearchSchema, jobsQuery, list, matchJob, savedJobsQuery, isExpired, type JobSearch } from "@/lib/jobs";
@@ -136,6 +137,8 @@ function JobsPage() {
         )}
         <Button variant="outline" size="sm" onClick={saveSearch}><BookmarkPlus /> Save search</Button>
       </div>
+
+      <div className="mb-4"><AiSuggestions userId={user.id} profileReady={hasProfile} /></div>
 
       <div className="grid gap-2 rounded-2xl border border-border bg-card p-3 shadow-card md:grid-cols-[1.4fr_1fr_auto]">
         <label className="relative">
