@@ -124,6 +124,24 @@ export type Database = {
         }
         Relationships: []
       }
+      base_resumes: {
+        Row: {
+          content: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       job_reports: {
         Row: {
           created_at: string
@@ -363,6 +381,38 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      tailored_resumes: {
+        Row: {
+          content: Json
+          created_at: string
+          id: string
+          job_id: string
+          user_id: string
+        }
+        Insert: {
+          content: Json
+          created_at?: string
+          id?: string
+          job_id: string
+          user_id: string
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          id?: string
+          job_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tailored_resumes_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
