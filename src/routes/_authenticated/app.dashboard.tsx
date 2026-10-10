@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Card, PageHeader } from "@/components/app/AppShell";
 import { profileCompletion, profileQuery } from "@/lib/auth";
+import { jobsQuery, matchJob, isExpired } from "@/lib/jobs";
+import { MatchRing } from "@/components/site/DashboardPreview";
 
 const STATUSES = ["saved", "preparing", "applied", "screening", "interview", "offer", "rejected", "withdrawn"] as const;
 
@@ -36,6 +38,7 @@ export const Route = createFileRoute("/_authenticated/app/dashboard")({
     Promise.all([
       context.queryClient.ensureQueryData(profileQuery(context.user.id)),
       context.queryClient.ensureQueryData(statsQuery(context.user.id)),
+      context.queryClient.ensureQueryData(jobsQuery),
     ]),
   component: Dashboard,
 });
@@ -44,16 +47,23 @@ function Dashboard() {
   const { user } = Route.useRouteContext();
   const { data: profile } = useSuspenseQuery(profileQuery(user.id));
   const { data: stats } = useSuspenseQuery(statsQuery(user.id));
+  const { data: jobs } = useSuspenseQuery(jobsQuery);
   const completion = profileCompletion(profile);
+  const recs = jobs
+    .filter((j) => !isExpired(j))
+    .map((job) => ({ job, match: matchJob(job, profile) }))
+    .filter((r) => r.match.score != null && r.match.blockers.length === 0)
+    .sort((a, b) => b.match.score! - a.match.score!)
+    .slice(0, 4);
   const first = profile?.full_name?.split(" ")[0];
 
   const steps = [
     !profile?.onboarding_completed && { label: "Finish setting up your profile", to: "/onboarding" as const },
     completion.percent < 100 && profile?.onboarding_completed && { label: `Add: ${completion.missing.slice(0, 2).join(", ")}`, to: "/onboarding" as const },
-    stats.savedCount === 0 && { label: "Browse jobs and save a few that interest you", section: "jobs" },
-    stats.total === 0 && { label: "Start tracking your first application", section: "applications" },
+    stats.savedCount === 0 && { label: "Browse jobs and save a few that interest you", to: "/app/jobs" as const },
+    stats.total === 0 && { label: "Start tracking your first application", to: "/app/applications" as const },
     { label: "Upload or build your resume", section: "resumes" },
-  ].filter(Boolean) as { label: string; to?: "/onboarding"; section?: string }[];
+  ].filter(Boolean) as { label: string; to?: "/onboarding" | "/app/jobs" | "/app/applications"; section?: string }[];
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -79,7 +89,7 @@ function Dashboard() {
         <Card>
           <div className="flex items-center justify-between"><p className="text-sm font-medium text-muted-foreground">Saved jobs</p><Bookmark className="h-4 w-4 text-primary" /></div>
           <p className="mt-3 font-display text-3xl font-bold">{stats.savedCount}</p>
-          <Link to="/app/$section" params={{ section: "saved" }} className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">View saved <ArrowRight className="h-4 w-4" /></Link>
+          <Link to="/app/saved" className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">View saved <ArrowRight className="h-4 w-4" /></Link>
         </Card>
         <Card>
           <div className="flex items-center justify-between"><p className="text-sm font-medium text-muted-foreground">Applications</p><KanbanSquare className="h-4 w-4 text-primary" /></div>
@@ -96,10 +106,25 @@ function Dashboard() {
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /><h2 className="font-semibold">Recommended jobs</h2></div>
-          <div className="mt-6 rounded-xl border border-dashed border-border p-8 text-center">
-            <p className="font-medium">Job recommendations are coming next</p>
-            <p className="mt-1 text-sm text-muted-foreground">Once job discovery is live, roles that fit your {profile?.target_roles.length ? profile.target_roles.join(", ") : "target roles"} will appear here with explained match scores.</p>
-          </div>
+          {recs.length === 0 ? (
+            <div className="mt-6 rounded-xl border border-dashed border-border p-8 text-center">
+              <p className="font-medium">No recommendations yet</p>
+              <p className="mt-1 text-sm text-muted-foreground">Add skills and target roles to your profile to get scored matches.</p>
+            </div>
+          ) : (
+            <ul className="mt-4 divide-y divide-border">
+              {recs.map(({ job, match }) => (
+                <li key={job.id}>
+                  <Link to="/app/jobs" search={{ job: job.id }} className="flex min-h-14 items-center gap-3 py-3">
+                    <MatchRing value={match.score!} size={40} />
+                    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{job.title}</span><span className="block truncate text-sm text-muted-foreground">{job.company} · {job.location}</span></span>
+                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground">Rule-based estimates of fit, not predictions of offers.</p>
         </Card>
         <div className="space-y-6">
           <Card>

@@ -7,6 +7,7 @@ import { SiteLayout } from "@/components/site/SiteLayout";
 import { DashboardPreview } from "@/components/site/DashboardPreview";
 import { FaqList, FinalCta, PricingCards, Testimonials } from "@/components/site/Blocks";
 import { features, trackerFeature, workflow } from "@/lib/content";
+import { useUser } from "@/lib/auth";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const navigate = useNavigate();
+  const { data: user } = useUser();
   const [q, setQ] = useState("");
   const [location, setLocation] = useState("");
   const [mode, setMode] = useState("any");
@@ -90,7 +92,9 @@ function Home() {
             className="mt-8 grid gap-3 md:grid-cols-[1.4fr_1fr_0.8fr_auto]"
             onSubmit={(e) => {
               e.preventDefault();
-              navigate({ to: "/signup", search: { q: q || undefined, location: location || undefined, mode: mode === "any" ? undefined : mode } });
+              const search = { q: q || undefined, location: location || undefined, mode: mode === "any" ? undefined : mode };
+              if (user) navigate({ to: "/app/jobs", search });
+              else navigate({ to: "/signup", search });
             }}
           >
             <label className="relative">
