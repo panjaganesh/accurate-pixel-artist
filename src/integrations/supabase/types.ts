@@ -14,6 +14,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      application_events: {
+        Row: {
+          application_id: string
+          created_at: string
+          from_status: string | null
+          id: string
+          to_status: string
+          user_id: string
+        }
+        Insert: {
+          application_id: string
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          to_status: string
+          user_id: string
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          to_status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_events_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       applications: {
         Row: {
           applied_on: string | null
@@ -25,6 +60,7 @@ export type Database = {
           interview_tz: string | null
           job_id: string | null
           notes: string | null
+          resume_label: string | null
           source_url: string | null
           status: string
           title: string
@@ -41,6 +77,7 @@ export type Database = {
           interview_tz?: string | null
           job_id?: string | null
           notes?: string | null
+          resume_label?: string | null
           source_url?: string | null
           status?: string
           title: string
@@ -57,11 +94,123 @@ export type Database = {
           interview_tz?: string | null
           job_id?: string | null
           notes?: string | null
+          resume_label?: string | null
           source_url?: string | null
           status?: string
           title?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      job_reports: {
+        Row: {
+          created_at: string
+          details: string | null
+          id: string
+          job_id: string
+          reason: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          job_id: string
+          reason: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          job_id?: string
+          reason?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      jobs: {
+        Row: {
+          benefits: string[]
+          company: string
+          created_at: string
+          description: string | null
+          employment_type: string | null
+          experience_level: string | null
+          expires_at: string | null
+          id: string
+          industry: string | null
+          is_demo: boolean
+          location: string | null
+          posted_at: string
+          preferred_quals: string[]
+          required_quals: string[]
+          responsibilities: string[]
+          salary_currency: string | null
+          salary_max: number | null
+          salary_min: number | null
+          salary_period: string | null
+          skills: string[]
+          source_name: string | null
+          source_url: string | null
+          sponsorship: boolean | null
+          title: string
+          work_mode: string | null
+        }
+        Insert: {
+          benefits?: string[]
+          company: string
+          created_at?: string
+          description?: string | null
+          employment_type?: string | null
+          experience_level?: string | null
+          expires_at?: string | null
+          id: string
+          industry?: string | null
+          is_demo?: boolean
+          location?: string | null
+          posted_at?: string
+          preferred_quals?: string[]
+          required_quals?: string[]
+          responsibilities?: string[]
+          salary_currency?: string | null
+          salary_max?: number | null
+          salary_min?: number | null
+          salary_period?: string | null
+          skills?: string[]
+          source_name?: string | null
+          source_url?: string | null
+          sponsorship?: boolean | null
+          title: string
+          work_mode?: string | null
+        }
+        Update: {
+          benefits?: string[]
+          company?: string
+          created_at?: string
+          description?: string | null
+          employment_type?: string | null
+          experience_level?: string | null
+          expires_at?: string | null
+          id?: string
+          industry?: string | null
+          is_demo?: boolean
+          location?: string | null
+          posted_at?: string
+          preferred_quals?: string[]
+          required_quals?: string[]
+          responsibilities?: string[]
+          salary_currency?: string | null
+          salary_max?: number | null
+          salary_min?: number | null
+          salary_period?: string | null
+          skills?: string[]
+          source_name?: string | null
+          source_url?: string | null
+          sponsorship?: boolean | null
+          title?: string
+          work_mode?: string | null
         }
         Relationships: []
       }
@@ -166,6 +315,30 @@ export type Database = {
           id?: string
           job_id?: string
           notes?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      saved_searches: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          params: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          params?: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          params?: Json
           user_id?: string
         }
         Relationships: []

@@ -15,3 +15,6 @@
 - Signed-in pages live under `src/routes/_authenticated/` (client-only gate redirects to `/login?redirect=`); app pages render inside the `_authenticated/app.tsx` shell. Why: one gate, one shell.
 - App data is read/written from the browser client under row-level security scoped to `auth.uid()`; roles live in `user_roles` checked via `has_role`. Why: users can only ever touch their own rows.
 - Unbuilt app sections are served by `app.$section.tsx`; when a section is built, add a static route file and repoint its `NAV` entry in AppShell. Why: every sidebar link resolves during phased delivery.
+- Job matching is a deterministic, documented rule-based scorer in `src/lib/jobs.ts` (`matchJob`); it must stay labeled "rule-based estimate" in UI until an AI scorer with structured, validated output replaces it. Why: never present heuristics as AI or as offer probability.
+- Job search filters live entirely in URL search params (`jobSearchSchema`) and filtering runs client-side over the cached jobs list. Why: shareable links; demo catalog is small — move filtering server-side if the catalog grows past a few thousand rows.
+- Application status history is written by a database trigger, not app code. Why: history can't be skipped or forged from the client.

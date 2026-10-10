@@ -29,8 +29,12 @@ import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as FeaturesSlugRouteImport } from './routes/features.$slug'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppSectionRouteImport } from './routes/_authenticated/app.$section'
+import { Route as AuthenticatedAppApplicationsRouteImport } from './routes/_authenticated/app.applications'
 import { Route as AuthenticatedAppDashboardRouteImport } from './routes/_authenticated/app.dashboard'
+import { Route as AuthenticatedAppJobsRouteImport } from './routes/_authenticated/app.jobs'
 import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/app.profile'
+import { Route as AuthenticatedAppSavedRouteImport } from './routes/_authenticated/app.saved'
+import { Route as AuthenticatedAppJobsIdRouteImport } from './routes/_authenticated/app.jobs_.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -131,15 +135,36 @@ const AuthenticatedAppSectionRoute = AuthenticatedAppSectionRouteImport.update({
   path: '/$section',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppApplicationsRoute =
+  AuthenticatedAppApplicationsRouteImport.update({
+    id: '/applications',
+    path: '/applications',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppDashboardRoute =
   AuthenticatedAppDashboardRouteImport.update({
     id: '/dashboard',
     path: '/dashboard',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppJobsRoute = AuthenticatedAppJobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppProfileRoute = AuthenticatedAppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppSavedRoute = AuthenticatedAppSavedRouteImport.update({
+  id: '/saved',
+  path: '/saved',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppJobsIdRoute = AuthenticatedAppJobsIdRouteImport.update({
+  id: '/jobs_/$id',
+  path: '/jobs/$id',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 
@@ -162,9 +187,13 @@ export interface FileRoutesByFullPath {
   '/features/$slug': typeof FeaturesSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/app/$section': typeof AuthenticatedAppSectionRoute
+  '/app/applications': typeof AuthenticatedAppApplicationsRoute
   '/app/dashboard': typeof AuthenticatedAppDashboardRoute
+  '/app/jobs': typeof AuthenticatedAppJobsRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
+  '/app/saved': typeof AuthenticatedAppSavedRoute
   '/app/': typeof AuthenticatedAppIndexRoute
+  '/app/jobs/$id': typeof AuthenticatedAppJobsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -184,9 +213,13 @@ export interface FileRoutesByTo {
   '/features/$slug': typeof FeaturesSlugRoute
   '/blog': typeof BlogIndexRoute
   '/app/$section': typeof AuthenticatedAppSectionRoute
+  '/app/applications': typeof AuthenticatedAppApplicationsRoute
   '/app/dashboard': typeof AuthenticatedAppDashboardRoute
+  '/app/jobs': typeof AuthenticatedAppJobsRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
+  '/app/saved': typeof AuthenticatedAppSavedRoute
   '/app': typeof AuthenticatedAppIndexRoute
+  '/app/jobs/$id': typeof AuthenticatedAppJobsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -209,9 +242,13 @@ export interface FileRoutesById {
   '/features/$slug': typeof FeaturesSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/_authenticated/app/$section': typeof AuthenticatedAppSectionRoute
+  '/_authenticated/app/applications': typeof AuthenticatedAppApplicationsRoute
   '/_authenticated/app/dashboard': typeof AuthenticatedAppDashboardRoute
+  '/_authenticated/app/jobs': typeof AuthenticatedAppJobsRoute
   '/_authenticated/app/profile': typeof AuthenticatedAppProfileRoute
+  '/_authenticated/app/saved': typeof AuthenticatedAppSavedRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
+  '/_authenticated/app/jobs_/$id': typeof AuthenticatedAppJobsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -234,9 +271,13 @@ export interface FileRouteTypes {
     | '/features/$slug'
     | '/blog/'
     | '/app/$section'
+    | '/app/applications'
     | '/app/dashboard'
+    | '/app/jobs'
     | '/app/profile'
+    | '/app/saved'
     | '/app/'
+    | '/app/jobs/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -256,9 +297,13 @@ export interface FileRouteTypes {
     | '/features/$slug'
     | '/blog'
     | '/app/$section'
+    | '/app/applications'
     | '/app/dashboard'
+    | '/app/jobs'
     | '/app/profile'
+    | '/app/saved'
     | '/app'
+    | '/app/jobs/$id'
   id:
     | '__root__'
     | '/'
@@ -280,9 +325,13 @@ export interface FileRouteTypes {
     | '/features/$slug'
     | '/blog/'
     | '/_authenticated/app/$section'
+    | '/_authenticated/app/applications'
     | '/_authenticated/app/dashboard'
+    | '/_authenticated/app/jobs'
     | '/_authenticated/app/profile'
+    | '/_authenticated/app/saved'
     | '/_authenticated/app/'
+    | '/_authenticated/app/jobs_/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -446,11 +495,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppSectionRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/applications': {
+      id: '/_authenticated/app/applications'
+      path: '/applications'
+      fullPath: '/app/applications'
+      preLoaderRoute: typeof AuthenticatedAppApplicationsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/dashboard': {
       id: '/_authenticated/app/dashboard'
       path: '/dashboard'
       fullPath: '/app/dashboard'
       preLoaderRoute: typeof AuthenticatedAppDashboardRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/jobs': {
+      id: '/_authenticated/app/jobs'
+      path: '/jobs'
+      fullPath: '/app/jobs'
+      preLoaderRoute: typeof AuthenticatedAppJobsRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/profile': {
@@ -460,21 +523,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppProfileRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/saved': {
+      id: '/_authenticated/app/saved'
+      path: '/saved'
+      fullPath: '/app/saved'
+      preLoaderRoute: typeof AuthenticatedAppSavedRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/jobs_/$id': {
+      id: '/_authenticated/app/jobs_/$id'
+      path: '/jobs/$id'
+      fullPath: '/app/jobs/$id'
+      preLoaderRoute: typeof AuthenticatedAppJobsIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
   }
 }
 
 interface AuthenticatedAppRouteChildren {
   AuthenticatedAppSectionRoute: typeof AuthenticatedAppSectionRoute
+  AuthenticatedAppApplicationsRoute: typeof AuthenticatedAppApplicationsRoute
   AuthenticatedAppDashboardRoute: typeof AuthenticatedAppDashboardRoute
+  AuthenticatedAppJobsRoute: typeof AuthenticatedAppJobsRoute
   AuthenticatedAppProfileRoute: typeof AuthenticatedAppProfileRoute
+  AuthenticatedAppSavedRoute: typeof AuthenticatedAppSavedRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
+  AuthenticatedAppJobsIdRoute: typeof AuthenticatedAppJobsIdRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppSectionRoute: AuthenticatedAppSectionRoute,
+  AuthenticatedAppApplicationsRoute: AuthenticatedAppApplicationsRoute,
   AuthenticatedAppDashboardRoute: AuthenticatedAppDashboardRoute,
+  AuthenticatedAppJobsRoute: AuthenticatedAppJobsRoute,
   AuthenticatedAppProfileRoute: AuthenticatedAppProfileRoute,
+  AuthenticatedAppSavedRoute: AuthenticatedAppSavedRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
+  AuthenticatedAppJobsIdRoute: AuthenticatedAppJobsIdRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =

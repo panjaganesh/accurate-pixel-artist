@@ -4,9 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Card, PageHeader } from "@/components/app/AppShell";
 
 const SECTIONS: Record<string, { title: string; body: string }> = {
-  jobs: { title: "Find Jobs", body: "Job search with filters, explained matching and job details is being built in the next phase." },
-  saved: { title: "Saved Jobs", body: "Jobs you save will be listed here with notes and sorting." },
-  applications: { title: "Applications", body: "List and board views of every application, with interviews and follow-ups." },
   resumes: { title: "Resume Studio", body: "Upload, edit, tailor and export resume versions." },
   copilot: { title: "CareerGuide Copilot", body: "Your AI career assistant with saved conversations." },
   connections: { title: "Connections", body: "Organize contacts and draft outreach messages." },

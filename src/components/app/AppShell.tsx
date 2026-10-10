@@ -13,13 +13,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
-type NavItem = { label: string; icon: typeof LayoutDashboard; to: "/app/dashboard" | "/app/profile" | "/app/$section"; section?: string };
+type NavItem = { label: string; icon: typeof LayoutDashboard; to: "/app/dashboard" | "/app/profile" | "/app/jobs" | "/app/saved" | "/app/applications" | "/app/$section"; section?: string };
 
 export const NAV: NavItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, to: "/app/dashboard" },
-  { label: "Find Jobs", icon: BriefcaseBusiness, to: "/app/$section", section: "jobs" },
-  { label: "Saved Jobs", icon: Bookmark, to: "/app/$section", section: "saved" },
-  { label: "Applications", icon: KanbanSquare, to: "/app/$section", section: "applications" },
+  { label: "Find Jobs", icon: BriefcaseBusiness, to: "/app/jobs" },
+  { label: "Saved Jobs", icon: Bookmark, to: "/app/saved" },
+  { label: "Applications", icon: KanbanSquare, to: "/app/applications" },
   { label: "Resume Studio", icon: FileText, to: "/app/$section", section: "resumes" },
   { label: "AI Copilot", icon: MessageCircle, to: "/app/$section", section: "copilot" },
   { label: "Connections", icon: Users, to: "/app/$section", section: "connections" },
@@ -33,7 +33,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
     <nav aria-label="App" className="flex flex-col gap-1 p-3">
       {NAV.map((n) => {
         const href = n.section ? `/app/${n.section}` : n.to;
-        const active = path === href;
+        const active = path === href || (href !== "/app/dashboard" && path.startsWith(href + "/"));
         return (
           <Link
             key={n.label}

@@ -61,6 +61,14 @@ function Onboarding() {
   const finish = async () => {
     if (await save(8, true)) {
       toast.success("Profile saved");
+      const pending = sessionStorage.getItem("cp-pending-search");
+      if (pending) {
+        sessionStorage.removeItem("cp-pending-search");
+        try {
+          const p = JSON.parse(pending) as { q?: string; location?: string; mode?: string };
+          return navigate({ to: "/app/jobs", search: { q: p.q, location: p.location, mode: p.mode }, replace: true });
+        } catch { /* ignore malformed */ }
+      }
       navigate({ to: "/app/dashboard", replace: true });
     }
   };
