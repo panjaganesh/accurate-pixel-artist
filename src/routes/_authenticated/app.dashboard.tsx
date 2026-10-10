@@ -8,6 +8,7 @@ import { Card, PageHeader } from "@/components/app/AppShell";
 import { profileCompletion, profileQuery } from "@/lib/auth";
 import { jobsQuery, matchJob, isExpired } from "@/lib/jobs";
 import { MatchRing } from "@/components/site/DashboardPreview";
+import { AiSuggestions } from "@/components/jobs/AiSuggestions";
 
 const STATUSES = ["saved", "preparing", "applied", "screening", "interview", "offer", "rejected", "withdrawn"] as const;
 
@@ -103,9 +104,11 @@ function Dashboard() {
         </Card>
       </div>
 
+      <div className="mt-6"><AiSuggestions userId={user.id} profileReady={!!profile?.onboarding_completed} /></div>
+
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card>
-          <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /><h2 className="font-semibold">Recommended jobs</h2></div>
+          <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /><h2 className="font-semibold">Top rule-based matches</h2></div>
           {recs.length === 0 ? (
             <div className="mt-6 rounded-xl border border-dashed border-border p-8 text-center">
               <p className="font-medium">No recommendations yet</p>
