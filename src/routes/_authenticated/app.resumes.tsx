@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FileText } from "lucide-react";
+import { FileText, Loader2, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { ACCEPTED_RESUME_TYPES, extractResumeText } from "@/lib/resume-file";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
