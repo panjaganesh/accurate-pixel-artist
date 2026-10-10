@@ -8,14 +8,8 @@ import { ACCEPTED_RESUME_TYPES, extractResumeText } from "@/lib/resume-file";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
-export const baseResumeQuery = (uid: string) => queryOptions({
-  queryKey: ["base_resume", uid],
-  queryFn: async () => {
-    const { data, error } = await supabase.from("base_resumes").select("content,updated_at").eq("user_id", uid).maybeSingle();
-    if (error) throw error;
-    return data;
-  },
-});
+import { baseResumeQuery } from "@/lib/jobs";
+export { baseResumeQuery };
 export const tailoredListQuery = (uid: string) => queryOptions({
   queryKey: ["tailored_resumes", uid],
   queryFn: async () => {
