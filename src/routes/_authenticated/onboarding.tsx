@@ -31,7 +31,7 @@ function ResumeAutofill({ onFields, filled }: { onFields: (f: ResumeProfileField
       setBusy("Pulling out your details…");
       const res = await extract({ data: { text } });
       if ("error" in res) setErr(res.error);
-      else { onFields(res.fields); qc.invalidateQueries({ queryKey: ["base-resume"] }); }
+      else { onFields(res.fields); qc.invalidateQueries({ queryKey: ["base_resume"] }); }
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Couldn't read that file.");
     } finally { setBusy(null); }
