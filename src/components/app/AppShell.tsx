@@ -13,14 +13,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
-type NavItem = { label: string; icon: typeof LayoutDashboard; to: "/app/dashboard" | "/app/profile" | "/app/jobs" | "/app/saved" | "/app/applications" | "/app/$section"; section?: string };
+type NavItem = { label: string; icon: typeof LayoutDashboard; to: "/app/dashboard" | "/app/profile" | "/app/jobs" | "/app/saved" | "/app/applications" | "/app/resumes" | "/app/$section"; section?: string };
 
 export const NAV: NavItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, to: "/app/dashboard" },
   { label: "Find Jobs", icon: BriefcaseBusiness, to: "/app/jobs" },
   { label: "Saved Jobs", icon: Bookmark, to: "/app/saved" },
   { label: "Applications", icon: KanbanSquare, to: "/app/applications" },
-  { label: "Resume Studio", icon: FileText, to: "/app/$section", section: "resumes" },
+  { label: "Resume Studio", icon: FileText, to: "/app/resumes" },
   { label: "AI Copilot", icon: MessageCircle, to: "/app/$section", section: "copilot" },
   { label: "Connections", icon: Users, to: "/app/$section", section: "connections" },
   { label: "Job Alerts", icon: BellRing, to: "/app/$section", section: "alerts" },
