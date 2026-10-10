@@ -12,6 +12,56 @@ import { Progress } from "@/components/ui/progress";
 import { Logo } from "@/components/site/Logo";
 import { ChipGroup, EMPLOYMENT, EXPERIENCE, INDUSTRIES, TagInput, WORK_MODES, labelFor } from "@/components/app/FormBits";
 import { profileQuery } from "@/lib/auth";
+import { useServerFn } from "@tanstack/react-start";
+import { FileUp, Sparkles } from "lucide-react";
+import { extractProfileFromResume, type ResumeProfileFields } from "@/lib/resume-profile.functions";
+import { ACCEPTED_RESUME_TYPES, extractResumeText } from "@/lib/resume-file";
+
+function ResumeAutofill({ onFields, filled }: { onFields: (f: ResumeProfileFields) => void; filled: string[] | null }) {
+  const extract = useServerFn(extractProfileFromResume);
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    setErr(null);
+    try {
+      setBusy("Reading your file…");
+      const text = await extractResumeText(file);
+      setBusy("Pulling out your details…");
+      const res = await extract({ data: { text } });
+      if ("error" in res) setErr(res.error);
+      else { onFields(res.fields); qc.invalidateQueries({ queryKey: ["base-resume"] }); }
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Couldn't read that file.");
+    } finally { setBusy(null); }
+  };
+  return (
+    <section className="mt-8 rounded-2xl border border-primary/30 bg-primary/5 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-primary" /> Fill this in from your resume</p>
+          <p className="mt-1 text-sm text-muted-foreground">Upload a PDF, Word or text file. We'll fill what we find — you fill in the rest.</p>
+        </div>
+        <Button asChild variant="outline" disabled={!!busy}>
+          <label className="cursor-pointer">
+            {busy ? <Loader2 className="animate-spin" /> : <FileUp />} {busy ?? "Upload resume"}
+            <input type="file" accept={ACCEPTED_RESUME_TYPES} className="sr-only" disabled={!!busy}
+              onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
+        </Button>
+      </div>
+      {err && <p role="alert" className="mt-3 text-sm text-destructive">{err}</p>}
+      {filled && !err && (
+        <p className="mt-3 text-sm">
+          {filled.length
+            ? <>Filled from your resume: <strong>{filled.join(", ")}</strong>. Please check them, then complete the remaining fields in each step.</>
+            : "We didn't find anything new to add — please fill in the fields manually."}
+        </p>
+      )}
+    </section>
+  );
+}
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({ meta: [{ title: "Set up your profile — CareerPilot" }, { name: "robots", content: "noindex" }] }),
@@ -33,6 +83,23 @@ function Onboarding() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Draft) => setD((p) => ({ ...p, ...patch }));
+  const [filled, setFilled] = useState<string[] | null>(null);
+
+  // Only fill fields that are still empty, so nothing the user typed is overwritten.
+  const applyResume = (f: ResumeProfileFields) => {
+    const patch: Draft = {};
+    const names: string[] = [];
+    const empty = (v: unknown) => v == null || v === "" || (Array.isArray(v) && v.length === 0);
+    const take = <K extends keyof ResumeProfileFields & keyof Draft>(k: K, label: string) => {
+      const v = f[k];
+      if (!empty(v) && empty(d[k])) { (patch as Record<string, unknown>)[k] = v; names.push(label); }
+    };
+    take("full_name", "Name"); take("location", "Location"); take("linkedin_url", "LinkedIn");
+    take("portfolio_url", "Portfolio"); take("headline", "Headline"); take("years_experience", "Years of experience");
+    take("experience_level", "Experience level"); take("skills", "Skills"); take("target_roles", "Target roles");
+    set(patch);
+    setFilled(names);
+  };
 
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
 
@@ -88,6 +155,8 @@ function Onboarding() {
       <main className="container-site max-w-2xl py-10">
         <p className="text-sm text-muted-foreground">Step {step} of {STEPS.length} · {STEPS[step - 1]}</p>
         <Progress value={(step / STEPS.length) * 100} className="mt-3 h-2" aria-label="Onboarding progress" />
+
+        {step === 1 && <ResumeAutofill onFields={applyResume} filled={filled} />}
 
         <section className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-card md:p-8">
           {step === 1 && (
