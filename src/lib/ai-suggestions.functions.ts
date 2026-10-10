@@ -50,7 +50,9 @@ export const generateAiSuggestions = createServerFn({ method: "POST" })
 
     try {
       const openai = createGatewayProvider();
+      let streamError: unknown;
       const result = streamText({
+        onError: ({ error }) => { streamError = error; },
         model: openai.responses(DEFAULT_MODEL),
         maxRetries: 1,
         providerOptions: responsesOptions,
@@ -70,7 +72,7 @@ export const generateAiSuggestions = createServerFn({ method: "POST" })
           { role: "user", content: `PROFILE:\n${JSON.stringify(profileData)}\n\nJOBS:\n${JSON.stringify(jobsData)}` },
         ],
       });
-      const output = await result.output;
+      const output = await result.output.catch((e) => { throw streamError ?? e; });
       const validIds = new Set(open.map((j) => j.id));
       const seen = new Set<string>();
       const suggestions = output.suggestions
