@@ -47,7 +47,7 @@ function SavedPage() {
 
   const saveNote = async (id: string, notes: string) => {
     const { error } = await supabase.from("saved_jobs").update({ notes: notes.slice(0, 2000) || null }).eq("id", id);
-    if (error) return toast.error("Couldn't save note.");
+    if (error) { toast.error("Couldn't save note."); return; }
     toast.success("Note saved");
     qc.invalidateQueries({ queryKey: ["saved-jobs", user.id] });
   };

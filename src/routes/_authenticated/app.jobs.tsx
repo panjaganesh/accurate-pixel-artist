@@ -115,7 +115,7 @@ function JobsPage() {
     const name = [search.q, search.location, search.mode].filter(Boolean).join(" · ") || "All jobs";
     const { job: _j, page: _p, ...params } = search;
     const { error } = await supabase.from("saved_searches").insert({ user_id: user.id, name, params });
-    if (error) return toast.error("Couldn't save this search.");
+    if (error) { toast.error("Couldn't save this search."); return; }
     toast.success(`Saved search "${name}"`);
     qc.invalidateQueries({ queryKey: ["saved-searches", user.id] });
   };

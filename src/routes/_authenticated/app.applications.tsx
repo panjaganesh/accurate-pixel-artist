@@ -35,7 +35,7 @@ function ApplicationsPage() {
 
   const setStatus = async (a: App, status: string) => {
     const { error } = await supabase.from("applications").update({ status, ...(status === "applied" && !a.applied_on ? { applied_on: new Date().toISOString().slice(0, 10) } : {}) }).eq("id", a.id);
-    if (error) return toast.error("Couldn't update status.");
+    if (error) { toast.error("Couldn't update status."); return; }
     toast.success(`Moved to ${statusLabel(status)}`);
     refresh();
   };
@@ -129,8 +129,8 @@ function EditDialog({ app, userId, onClose, onSaved }: { app: App | null; userId
   });
 
   const save = async () => {
-    if (!f.title.trim() || !f.company.trim()) return setErr("Role and company are required.");
-    if (f.source_url && !/^https?:\/\//.test(f.source_url)) return setErr("Source link must start with http:// or https://");
+    if (!f.title.trim() || !f.company.trim()) { setErr("Role and company are required."); return; }
+    if (f.source_url && !/^https?:\/\//.test(f.source_url)) { setErr("Source link must start with http:// or https://"); return; }
     setBusy(true);
     const payload = {
       title: f.title.trim().slice(0, 200), company: f.company.trim().slice(0, 200), status: f.status,
@@ -140,7 +140,7 @@ function EditDialog({ app, userId, onClose, onSaved }: { app: App | null; userId
     };
     const { error } = app ? await supabase.from("applications").update(payload).eq("id", app.id) : await supabase.from("applications").insert({ ...payload, user_id: userId });
     setBusy(false);
-    if (error) return setErr(error.code === "23505" ? "You're already tracking this role at this company." : "Couldn't save. Try again.");
+    if (error) { setErr(error.code === "23505" ? "You're already tracking this role at this company." : "Couldn't save. Try again."); return; }
     toast.success("Application saved");
     onSaved();
     onClose();
@@ -149,7 +149,7 @@ function EditDialog({ app, userId, onClose, onSaved }: { app: App | null; userId
   const remove = async () => {
     if (!app || !confirm("Delete this application from your tracker?")) return;
     const { error } = await supabase.from("applications").delete().eq("id", app.id);
-    if (error) return toast.error("Couldn't delete.");
+    if (error) { toast.error("Couldn't delete."); return; }
     onSaved();
     onClose();
   };

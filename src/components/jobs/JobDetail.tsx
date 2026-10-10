@@ -153,7 +153,7 @@ function ReportDialog({ open, onOpenChange, jobId, userId }: { open: boolean; on
             setBusy(true);
             const { error } = await supabase.from("job_reports").insert({ job_id: jobId, user_id: userId, reason, details: details.trim() || null });
             setBusy(false);
-            if (error) return toast.error("Couldn't send your report.");
+            if (error) { toast.error("Couldn't send your report."); return; }
             toast.success("Thanks — we'll review this listing.");
             onOpenChange(false);
           }}>Submit report</Button>
