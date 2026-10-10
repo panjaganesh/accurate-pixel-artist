@@ -50,6 +50,23 @@ function ResumeStudio() {
     onError: () => toast.error("Couldn't save your resume"),
   });
 
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [extracting, setExtracting] = useState(false);
+  const onFilePicked = async (file: File | undefined) => {
+    if (!file) return;
+    setExtracting(true);
+    try {
+      const extracted = await extractResumeText(file);
+      setText(extracted);
+      toast.success(`Read ${file.name} — review the text below, then save.`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't read that file");
+    } finally {
+      setExtracting(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  };
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
