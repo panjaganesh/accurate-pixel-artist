@@ -52,7 +52,7 @@ export function JobDetail({ job, profile, userId, saved, similar, onSelectSimila
           {saved ? <><BookmarkCheck /> Saved</> : <><Bookmark /> Save</>}
         </Button>
         <Button variant="outline" onClick={() => track.mutate({ job, status: "preparing" })}><ListPlus /> Track</Button>
-        <Button variant="ghost" asChild><Link to="/app/$section" params={{ section: "resumes" }}><FileText /> Tailor resume</Link></Button>
+        <Button variant="ghost" asChild><Link to="/app/resumes/$jobId" params={{ jobId: job.id }}><FileText /> Tailor resume</Link></Button>
         <Button variant="ghost" asChild><Link to="/app/$section" params={{ section: "copilot" }}><MessageCircle /> Ask Copilot</Link></Button>
       </div>
 
