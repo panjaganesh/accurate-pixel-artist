@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import type { Profile } from "./auth";
+import { keywordsIn } from "./skill-keywords";
 
 export type Job = Tables<"jobs">;
 
@@ -31,12 +32,24 @@ export const list = (v?: string) => (v ? v.split(",").filter(Boolean) : []);
 export const jobsQuery = queryOptions({
   queryKey: ["jobs"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("jobs").select("*").order("posted_at", { ascending: false }).limit(500);
+    const { data, error } = await supabase.from("jobs").select("*").order("posted_at", { ascending: false }).limit(1000);
     if (error) throw error;
     return data;
   },
   staleTime: 5 * 60_000,
 });
+
+export const baseResumeQuery = (uid: string) => queryOptions({
+  queryKey: ["base_resume", uid],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("base_resumes").select("content,updated_at").eq("user_id", uid).maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+});
+
+/** Keywords found in the user's resume text (same dictionary used to tag job descriptions). */
+export const resumeKeywords = (text: string | null | undefined) => (text ? keywordsIn(text) : []);
 
 export const savedJobsQuery = (userId: string) =>
   queryOptions({
@@ -104,7 +117,7 @@ const LEVELS = ["entry", "mid", "senior", "lead", "executive"];
 const norm = (s: string) => s.toLowerCase().trim();
 const PERIOD_TO_YEAR: Record<string, number> = { year: 1, month: 12, hour: 2080 };
 
-export function matchJob(job: Job, p: Profile | null | undefined): Match {
+export function matchJob(job: Job, p: Profile | null | undefined, resumeKw: string[] = []): Match {
   const unknowns: string[] = [];
   const blockers: string[] = [];
   let earned = 0;
@@ -115,13 +128,13 @@ export function matchJob(job: Job, p: Profile | null | undefined): Match {
   if (p?.needs_sponsorship === true && job.sponsorship == null) unknowns.push("Visa sponsorship not stated");
 
   // Skills
-  const userSkills = new Set((p?.skills ?? []).map(norm));
+  const userSkills = new Set([...(p?.skills ?? []), ...resumeKw].map(norm));
   const matchedSkills = job.skills.filter((s) => userSkills.has(norm(s)));
   const missingSkills = job.skills.filter((s) => !userSkills.has(norm(s)));
   if (userSkills.size && job.skills.length) {
     possible += 40;
     earned += 40 * (matchedSkills.length / job.skills.length);
-  } else unknowns.push(userSkills.size ? "Job lists no skills" : "Add skills to your profile to compare");
+  } else unknowns.push(userSkills.size ? "Job lists no skills" : "Upload your resume or add skills to compare");
 
   // Role
   if (p?.target_roles.length) {
@@ -169,7 +182,7 @@ export function matchJob(job: Job, p: Profile | null | undefined): Match {
 
   const score = possible >= 30 ? Math.round((earned / possible) * 100) : null;
   const parts: string[] = [];
-  if (matchedSkills.length) parts.push(`${matchedSkills.length} of ${job.skills.length} listed skills match`);
+  if (matchedSkills.length) parts.push(`${matchedSkills.length} of ${job.skills.length} job keywords match your resume/skills`);
   if (experience !== "Unknown") parts.push(experience.toLowerCase());
   if (location !== "Unknown") parts.push(location.toLowerCase());
   return {

@@ -14,7 +14,7 @@ import { JobFilters } from "@/components/jobs/JobFilters";
 import { AiSuggestions } from "@/components/jobs/AiSuggestions";
 import { useSavedSet, useToggleSave } from "@/components/jobs/useJobActions";
 import { profileQuery } from "@/lib/auth";
-import { jobSearchSchema, jobsQuery, list, matchJob, savedJobsQuery, isExpired, type JobSearch } from "@/lib/jobs";
+import { baseResumeQuery, resumeKeywords, jobSearchSchema, jobsQuery, list, matchJob, savedJobsQuery, isExpired, type JobSearch } from "@/lib/jobs";
 
 const PAGE = 8;
 const YEAR: Record<string, number> = { year: 1, month: 12, hour: 2080 };
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/_authenticated/app/jobs")({
       context.queryClient.ensureQueryData(jobsQuery),
       context.queryClient.ensureQueryData(profileQuery(context.user.id)),
       context.queryClient.ensureQueryData(savedJobsQuery(context.user.id)),
+      context.queryClient.ensureQueryData(baseResumeQuery(context.user.id)),
     ]),
   component: JobsPage,
 });
@@ -40,6 +41,8 @@ function JobsPage() {
   const qc = useQueryClient();
   const { data: jobs } = useSuspenseQuery(jobsQuery);
   const { data: profile } = useSuspenseQuery(profileQuery(user.id));
+  const { data: resume } = useSuspenseQuery(baseResumeQuery(user.id));
+  const resumeKw = useMemo(() => resumeKeywords(resume?.content), [resume?.content]);
   const savedSet = useSavedSet(user.id);
   const toggle = useToggleSave(user.id);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -66,7 +69,7 @@ function JobsPage() {
     const modes = list(search.mode), types = list(search.type), levels = list(search.level), inds = list(search.industry), comps = list(search.company), sk = list(search.skills);
     const cutoff = search.posted ? Date.now() - search.posted * 86_400_000 : 0;
     const scored = jobs
-      .map((j) => ({ job: j, match: matchJob(j, profile) }))
+      .map((j) => ({ job: j, match: matchJob(j, profile, resumeKw) }))
       .filter(({ job: j, match }) =>
         (!term || [j.title, j.company, j.description ?? "", ...j.skills].join(" ").toLowerCase().includes(term)) &&
         (!l || (j.location ?? "").toLowerCase().includes(l)) &&
@@ -82,7 +85,7 @@ function JobsPage() {
         (search.sponsorship !== "yes" || j.sponsorship === true) &&
         (!search.matchMin || (match.score ?? 0) >= search.matchMin),
       );
-    const sort = search.sort ?? "relevance";
+    const sort = search.sort ?? (resumeKw.length ? "match" : "relevance");
     const yearly = (j: typeof jobs[number]) => ((j.salary_max ?? j.salary_min) ?? -1) * (YEAR[j.salary_period ?? "year"] ?? 1);
     scored.sort((a, b) => {
       if (isExpired(a.job) !== isExpired(b.job)) return isExpired(a.job) ? 1 : -1;
@@ -93,7 +96,7 @@ function JobsPage() {
       return rel(b) - rel(a);
     });
     return scored;
-  }, [jobs, profile, search]);
+  }, [jobs, profile, search, resumeKw]);
 
   const visible = results.slice(0, PAGE * (search.page ?? 1));
   const selectedId = search.job ?? visible[0]?.job.id;
@@ -138,6 +141,15 @@ function JobsPage() {
         <Button variant="outline" size="sm" onClick={saveSearch}><BookmarkPlus /> Save search</Button>
       </div>
 
+      {resumeKw.length > 0 ? (
+        <p className="mb-4 rounded-xl bg-mint p-3 text-sm text-accent-foreground">
+          Sorted by how many job-description keywords match your resume ({resumeKw.length} found: {resumeKw.slice(0, 8).join(", ")}{resumeKw.length > 8 ? "…" : ""}). Rule-based estimate.
+        </p>
+      ) : (
+        <p className="mb-4 rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">
+          Upload your resume in Resume Studio to see jobs matched to the keywords in it.
+        </p>
+      )}
       <div className="mb-4"><AiSuggestions userId={user.id} profileReady={hasProfile} /></div>
 
       <div className="grid gap-2 rounded-2xl border border-border bg-card p-3 shadow-card md:grid-cols-[1.4fr_1fr_auto]">
@@ -166,7 +178,7 @@ function JobsPage() {
         {chips.length > 0 && <button onClick={clearAll} className="min-h-8 text-xs font-semibold text-primary">Clear all</button>}
         <label className="ml-auto flex items-center gap-2 text-sm">
           <span className="text-muted-foreground">Sort</span>
-          <select value={search.sort ?? "relevance"} onChange={(e) => patch({ sort: e.target.value as JobSearch["sort"] })} className="h-10 rounded-md border border-input bg-background px-2 text-sm">
+          <select value={search.sort ?? (resumeKw.length ? "match" : "relevance")} onChange={(e) => patch({ sort: e.target.value as JobSearch["sort"] })} className="h-10 rounded-md border border-input bg-background px-2 text-sm">
             <option value="relevance">Relevance</option><option value="date">Newest</option><option value="salary">Salary</option>{hasProfile && <option value="match">Match</option>}
           </select>
         </label>
