@@ -18,3 +18,5 @@
 - Job matching is a deterministic, documented rule-based scorer in `src/lib/jobs.ts` (`matchJob`); it must stay labeled "rule-based estimate" in UI until an AI scorer with structured, validated output replaces it. Why: never present heuristics as AI or as offer probability.
 - Job search filters live entirely in URL search params (`jobSearchSchema`) and filtering runs client-side over the cached jobs list. Why: shareable links; demo catalog is small — move filtering server-side if the catalog grows past a few thousand rows.
 - Application status history is written by a database trigger, not app code. Why: history can't be skipped or forged from the client.
+- AI calls go through the Lovable AI Gateway Responses API from server functions only (`src/lib/ai-gateway.server.ts` provider; prompts in `*.functions.ts` handlers). Use the `instructions` option, never system messages. Validate model output against real DB ids before saving. Why: keys stay server-side and AI can't invent jobs.
+- AI job suggestions are generated only on explicit user action and cached per user in `ai_job_suggestions`. Why: avoids paying for a model call on every page load.
