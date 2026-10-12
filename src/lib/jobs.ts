@@ -36,7 +36,9 @@ export const jobsQuery = queryOptions({
     if (error) throw error;
     return data;
   },
-  staleTime: 5 * 60_000,
+  staleTime: 60_000,
+  refetchInterval: 2 * 60_000,
+  refetchOnWindowFocus: true,
 });
 
 export const baseResumeQuery = (uid: string) => queryOptions({

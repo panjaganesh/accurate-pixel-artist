@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Card, PageHeader } from "@/components/app/AppShell";
 import { profileCompletion, profileQuery } from "@/lib/auth";
-import { jobsQuery, matchJob, isExpired } from "@/lib/jobs";
+import { useState } from "react";
+import { jobsQuery, matchJob, isExpired, baseResumeQuery, resumeKeywords } from "@/lib/jobs";
 import { MatchRing } from "@/components/site/DashboardPreview";
 import { AiSuggestions } from "@/components/jobs/AiSuggestions";
 
@@ -40,6 +41,7 @@ export const Route = createFileRoute("/_authenticated/app/dashboard")({
       context.queryClient.ensureQueryData(profileQuery(context.user.id)),
       context.queryClient.ensureQueryData(statsQuery(context.user.id)),
       context.queryClient.ensureQueryData(jobsQuery),
+      context.queryClient.ensureQueryData(baseResumeQuery(context.user.id)),
     ]),
   component: Dashboard,
 });
@@ -49,13 +51,17 @@ function Dashboard() {
   const { data: profile } = useSuspenseQuery(profileQuery(user.id));
   const { data: stats } = useSuspenseQuery(statsQuery(user.id));
   const { data: jobs } = useSuspenseQuery(jobsQuery);
+  const { data: resume } = useSuspenseQuery(baseResumeQuery(user.id));
+  const [shown, setShown] = useState(15);
   const completion = profileCompletion(profile);
-  const recs = jobs
-    .filter((j) => !isExpired(j))
-    .map((job) => ({ job, match: matchJob(job, profile) }))
+  const resumeKw = resumeKeywords(resume?.content);
+  const live = jobs.filter((j) => !isExpired(j));
+  const latest = [...live].sort((a, b) => +new Date(b.posted_at) - +new Date(a.posted_at));
+  const recs = live
+    .map((job) => ({ job, match: matchJob(job, profile, resumeKw) }))
     .filter((r) => r.match.score != null && r.match.blockers.length === 0)
     .sort((a, b) => b.match.score! - a.match.score!)
-    .slice(0, 4);
+    .slice(0, 6);
   const first = profile?.full_name?.split(" ")[0];
 
   const steps = [
@@ -108,11 +114,12 @@ function Dashboard() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card>
-          <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /><h2 className="font-semibold">Top rule-based matches</h2></div>
+          <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /><h2 className="font-semibold">Matched to your resume & profile</h2></div>
+          {resumeKw.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Using {resumeKw.length} keywords from your resume: {resumeKw.slice(0, 8).join(", ")}{resumeKw.length > 8 ? "…" : ""}</p>}
           {recs.length === 0 ? (
             <div className="mt-6 rounded-xl border border-dashed border-border p-8 text-center">
               <p className="font-medium">No recommendations yet</p>
-              <p className="mt-1 text-sm text-muted-foreground">Add skills and target roles to your profile to get scored matches.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Upload your resume or add skills and target roles to get scored matches.</p>
             </div>
           ) : (
             <ul className="mt-4 divide-y divide-border">
@@ -158,6 +165,24 @@ function Dashboard() {
           </Card>
         </div>
       </div>
+
+      <Card className="mt-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">Latest US job openings</h2>
+          <span className="text-xs text-muted-foreground">{latest.length} open roles · newest first · refreshes automatically</span>
+        </div>
+        <ul className="mt-4 divide-y divide-border">
+          {latest.slice(0, shown).map((job) => (
+            <li key={job.id}>
+              <Link to="/app/jobs" search={{ job: job.id }} className="flex min-h-14 items-center gap-3 py-3">
+                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{job.title}</span><span className="block truncate text-sm text-muted-foreground">{job.company} · {job.location ?? "United States"}{job.work_mode ? ` · ${job.work_mode}` : ""}</span></span>
+                <span className="shrink-0 text-xs text-muted-foreground">{new Date(job.posted_at).toLocaleDateString()}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {shown < latest.length && <Button variant="outline" className="mt-3 w-full" onClick={() => setShown((n) => n + 15)}>Show more</Button>}
+      </Card>
     </div>
   );
 }
