@@ -26,6 +26,19 @@ function row(base: Omit<JobRow, "skills" | "experience_level" | "is_demo">, extr
   return { ...base, description: desc.slice(0, 12000), skills, experience_level: level(base.title), is_demo: false };
 }
 
+// Keep only US openings: US locations, or remote roles open to US-based candidates.
+const US_STATES = /\b(AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)\b/;
+const US_CITIES = /\b(new york|san francisco|los angeles|chicago|boston|seattle|austin|denver|atlanta|miami|dallas|houston|phoenix|philadelphia|san diego|san jose|portland|minneapolis|detroit|nashville|raleigh|charlotte|columbus|pittsburgh|baltimore|salt lake|st\. louis|kansas city|cleveland|cincinnati|tampa|orlando|sacramento|las vegas|washington,?\s*d\.?c)\b/i;
+export function isUSJob(j: Pick<JobRow, "location" | "work_mode">): boolean {
+  const loc = (j.location ?? "").toLowerCase();
+  if (!loc) return false;
+  if (/united states|\busa\b|\bu\.?s\.?a?\.?\b/.test(loc)) return true;
+  if (US_STATES.test(j.location ?? "") || US_CITIES.test(loc)) return true;
+  // Remote roles open to candidates anywhere include the US.
+  if (j.work_mode === "remote" && /anywhere|worldwide|global|^remote$/.test(loc)) return true;
+  return false;
+}
+
 async function getJson(url: string) {
   const res = await fetch(url, { headers: { "User-Agent": "CareerPilot job sync", Accept: "application/json" } });
   if (!res.ok) throw new Error(`${url} → ${res.status}`);
@@ -86,6 +99,6 @@ export async function collectJobs() {
     if (r.status === "fulfilled") { jobs.push(...r.value); report[names[i]!] = r.value.length; }
     else { report[names[i]!] = `failed: ${String(r.reason).slice(0, 120)}`; console.error("Job feed failed", names[i], r.reason); }
   });
-  const unique = [...new Map(jobs.filter((j) => j.title && j.company).map((j) => [j.id, j])).values()];
+  const unique = [...new Map(jobs.filter((j) => j.title && j.company && isUSJob(j)).map((j) => [j.id, j])).values()];
   return { jobs: unique, report };
 }

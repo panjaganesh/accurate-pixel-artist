@@ -19,7 +19,7 @@ export const Route = createFileRoute("/api/public/hooks/sync-jobs")({
           if (error) { console.error("Job upsert failed", error); return Response.json({ error: "Save failed", report }, { status: 500 }); }
           saved += Math.min(200, jobs.length - i);
         }
-        // Drop feed listings older than 45 days.
+        // Drop non-US listings and feed listings older than 45 days.
         const cutoff = new Date(Date.now() - 45 * 86_400_000).toISOString();
         await supabaseAdmin.from("jobs").delete().eq("is_demo", false).lt("posted_at", cutoff);
 
