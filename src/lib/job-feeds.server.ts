@@ -99,6 +99,6 @@ export async function collectJobs() {
     if (r.status === "fulfilled") { jobs.push(...r.value); report[names[i]!] = r.value.length; }
     else { report[names[i]!] = `failed: ${String(r.reason).slice(0, 120)}`; console.error("Job feed failed", names[i], r.reason); }
   });
-  const unique = [...new Map(jobs.filter((j) => j.title && j.company).map((j) => [j.id, j])).values()];
+  const unique = [...new Map(jobs.filter((j) => j.title && j.company && isUSJob(j)).map((j) => [j.id, j])).values()];
   return { jobs: unique, report };
 }
