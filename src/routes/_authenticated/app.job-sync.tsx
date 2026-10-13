@@ -203,7 +203,7 @@ function SourceDialog({ value, onClose, onSaved }: { value: Partial<Source>; onC
         <DialogHeader><DialogTitle>{v.id ? "Edit source" : "Add source"}</DialogTitle></DialogHeader>
         <div className="space-y-4">
           <div><Label>Type</Label>
-            <Select value={v.kind} onValueChange={(k) => setV({ ...v, kind: k })} disabled={!!v.id}>
+            <Select value={v.kind ?? "greenhouse"} onValueChange={(k) => setV({ ...v, kind: k })} disabled={!!v.id}>
               <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
               <SelectContent>{KINDS.map((k) => <SelectItem key={k.v} value={k.v}>{k.l}</SelectItem>)}</SelectContent>
             </Select>

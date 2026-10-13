@@ -100,7 +100,7 @@ export async function syncSource(admin: Admin, s: JobSource, trigger: Trigger, e
   return r;
 }
 
-export async function runSync(admin: Admin, trigger: Trigger, opts: { sourceId?: string; onlyFailed?: boolean } = {}) {
+export async function runSync(admin: Admin, trigger: Trigger, opts: { sourceId?: string | undefined; onlyFailed?: boolean | undefined } = {}) {
   const { data: settings } = await admin.from("job_sync_settings").select("*").eq("id", 1).single();
   let q = admin.from("job_sources").select("*").eq("enabled", true);
   if (opts.sourceId) q = q.eq("id", opts.sourceId);
