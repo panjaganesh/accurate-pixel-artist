@@ -32,7 +32,7 @@ export const list = (v?: string) => (v ? v.split(",").filter(Boolean) : []);
 export const jobsQuery = queryOptions({
   queryKey: ["jobs"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("jobs").select("*").order("posted_at", { ascending: false }).limit(1000);
+    const { data, error } = await supabase.from("jobs").select("*").eq("is_active", true).order("posted_at", { ascending: false }).limit(1000);
     if (error) throw error;
     return data;
   },

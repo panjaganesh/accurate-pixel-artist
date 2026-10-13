@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// Called hourly by the scheduler. Only upserts public job listings from public feeds
-// and prunes old feed listings — idempotent, returns no private data.
+// Called every 15 minutes by the database scheduler. It only collects public job listings
+// when the admin-configured interval is due; work is idempotent and returns no private data.
 export const Route = createFileRoute("/api/public/hooks/sync-jobs")({
   server: {
     handlers: {
@@ -9,21 +9,14 @@ export const Route = createFileRoute("/api/public/hooks/sync-jobs")({
         const token = request.headers.get("authorization")?.replace("Bearer ", "");
         if (!token) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-        const { collectJobs } = await import("@/lib/job-feeds.server");
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { jobs, report } = await collectJobs();
-
-        let saved = 0;
-        for (let i = 0; i < jobs.length; i += 200) {
-          const { error } = await supabaseAdmin.from("jobs").upsert(jobs.slice(i, i + 200), { onConflict: "id" });
-          if (error) { console.error("Job upsert failed", error); return Response.json({ error: "Save failed", report }, { status: 500 }); }
-          saved += Math.min(200, jobs.length - i);
+        const { data: settings } = await supabaseAdmin.from("job_sync_settings").select("next_run_at").eq("id", 1).single();
+        if (settings && new Date(settings.next_run_at).getTime() > Date.now()) {
+          return Response.json({ skipped: true, next_run_at: settings.next_run_at });
         }
-        // Drop non-US listings and feed listings older than 45 days.
-        const cutoff = new Date(Date.now() - 45 * 86_400_000).toISOString();
-        await supabaseAdmin.from("jobs").delete().eq("is_demo", false).lt("posted_at", cutoff);
-
-        return Response.json({ saved, report });
+        const { runSync } = await import("@/lib/job-sync.server");
+        const results = await runSync(supabaseAdmin, "schedule");
+        return Response.json({ results: results.map(({ source, status, fetched, new: n, updated, expired }) => ({ source, status, fetched, new: n, updated, expired })) });
       },
     },
   },
