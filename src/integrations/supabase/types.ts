@@ -267,6 +267,7 @@ export type Database = {
           needs_sponsorship: boolean | null
           onboarding_completed: boolean
           onboarding_step: number
+          phone: string | null
           portfolio_url: string | null
           preferred_locations: string[]
           salary_currency: string
@@ -293,6 +294,7 @@ export type Database = {
           needs_sponsorship?: boolean | null
           onboarding_completed?: boolean
           onboarding_step?: number
+          phone?: string | null
           portfolio_url?: string | null
           preferred_locations?: string[]
           salary_currency?: string
@@ -319,6 +321,7 @@ export type Database = {
           needs_sponsorship?: boolean | null
           onboarding_completed?: boolean
           onboarding_step?: number
+          phone?: string | null
           portfolio_url?: string | null
           preferred_locations?: string[]
           salary_currency?: string
