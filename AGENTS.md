@@ -11,7 +11,7 @@
 
 ## Architecture rules
 - Profile renders its five anchored sections from the existing profile query; Personal edits update only the authenticated user's profile through the browser client and refresh that query. Unsupported education, employment-history, and equal-employment records remain empty. Why: preserve ownership policies and never invent records.
-- The dashboard uses `DashboardJobCard` for the wide feed presentation and reuses existing job queries, URL search schema, filters, and save mutations. Why: the reference-inspired dashboard must preserve existing job behavior without duplicating data storage.
+- The dashboard uses `DashboardJobCard` and four URL-selected tabs, reusing existing job queries, filters, save mutations, and extracted `SavedJobsContent`/`ApplicationsContent`; legacy saved/application URLs redirect to the corresponding Dashboard tab. Why: consolidate navigation without duplicating storage or losing existing workflows.
 - Public marketing pages wrap content in `SiteLayout` (src/components/site); static marketing copy lives in `src/lib/content.ts` so pages stay data-driven.
 - Feature pages use one dynamic route `/features/$slug` driven by the `features` array — add a feature by adding data, not a route file.
 - Signed-in pages live under `src/routes/_authenticated/` (client-only gate redirects to `/login?redirect=`); app pages render inside the `_authenticated/app.tsx` shell. Why: one gate, one shell.
