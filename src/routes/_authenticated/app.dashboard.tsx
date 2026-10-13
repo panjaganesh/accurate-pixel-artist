@@ -12,7 +12,7 @@ import { jobsQuery, matchJob, isExpired, baseResumeQuery, resumeKeywords, applic
 import { DashboardJobCard } from "@/components/jobs/DashboardJobCard";
 import { JobFilters } from "@/components/jobs/JobFilters";
 import { useToggleSave } from "@/components/jobs/useJobActions";
-import { AiSuggestions } from "@/components/jobs/AiSuggestions";
+import { compareRecommended, hasRecommendationProfile, isRelevantRecommendation } from "@/lib/job-recommendations";
 import { SavedJobsContent } from "@/components/jobs/SavedJobsContent";
 import { ApplicationsContent } from "@/components/jobs/ApplicationsContent";
 import { DashboardSearchTools } from "@/components/jobs/DashboardSearchTools";
@@ -55,6 +55,7 @@ function Dashboard() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const completion = profileCompletion(profile);
   const resumeKw = resumeKeywords(resume?.content);
+  const recommendationReady = hasRecommendationProfile(profile, resumeKw);
   const savedSet = new Set(saved.map((s) => s.job_id));
   const view = search.view ?? "latest";
   const patch = (p: Partial<JobSearch> & { view?: "latest" | "recommended" | "saved" | "applications" }) => navigate({ search: (prev) => ({ ...prev, ...p, page: undefined }), replace: true });
@@ -78,13 +79,14 @@ function Dashboard() {
       (!search.posted || +new Date(job.posted_at) >= Date.now() - search.posted * 86400000) &&
       (!search.sponsorship || job.sponsorship === true) &&
       (!search.matchMin || (match.score ?? 0) >= search.matchMin) &&
-      (view !== "recommended" || (match.score != null && match.blockers.length === 0));
+      (view !== "recommended" || (recommendationReady && isRelevantRecommendation(job, match, profile)));
   }).sort((a, b) => {
+    if (view === "recommended") return compareRecommended(a, b);
     const newest = +new Date(b.job.posted_at) - +new Date(a.job.posted_at);
     const yearly = (job: typeof a.job) => (job.salary_max ?? job.salary_min ?? -1) * ({ year: 1, month: 12, hour: 2080 }[job.salary_period ?? "year"] ?? 1);
     if (search.sort === "salary") return yearly(b.job) - yearly(a.job);
     if (search.sort === "relevance") return ((b.match.score ?? 50) - (Date.now() - +new Date(b.job.posted_at)) / 86400000) - ((a.match.score ?? 50) - (Date.now() - +new Date(a.job.posted_at)) / 86400000);
-    return (search.sort === "match" || (view === "recommended" && !search.sort)) ? (b.match.score ?? -1) - (a.match.score ?? -1) || newest : newest;
+    return search.sort === "match" ? (b.match.score ?? -1) - (a.match.score ?? -1) || newest : newest;
   });
   const visible = results.slice(0, 15 * (search.page ?? 1));
   const filterCount = Object.entries(search).filter(([key, value]) => !["view", "sort", "page", "job"].includes(key) && value != null && value !== "").length;
@@ -116,11 +118,10 @@ function Dashboard() {
           </div>
           <div className="my-5 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground" aria-live="polite"><span className="font-semibold text-foreground">{results.length}</span> {view === "recommended" ? "matching roles" : "current openings"}<span className="mx-2">·</span><span className="inline-block h-1.5 w-1.5 rounded-full bg-primary" /> Updating automatically</p>
-            <div className="flex items-center gap-1"><Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Refresh job openings" title="Refresh job openings" disabled={isFetching} onClick={() => qc.invalidateQueries({ queryKey: jobsQuery.queryKey })}><RefreshCw className={cn(isFetching && "animate-spin")} /></Button><select aria-label="Sort jobs" value={search.sort ?? (view === "recommended" ? "match" : "date")} onChange={(e) => patch({ sort: e.target.value as JobSearch["sort"] })} className="h-8 rounded-md border border-border bg-background px-2 text-xs"><option value="date">Newest first</option><option value="match">Best match</option><option value="salary">Highest salary</option></select></div>
+            <div className="flex items-center gap-1"><Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Refresh job openings" title="Refresh job openings" disabled={isFetching} onClick={() => qc.invalidateQueries({ queryKey: jobsQuery.queryKey })}><RefreshCw className={cn(isFetching && "animate-spin")} /></Button>{view === "recommended" ? <span className="px-2 text-xs text-muted-foreground">Highest match first</span> : <select aria-label="Sort jobs" value={search.sort ?? "date"} onChange={(e) => patch({ sort: e.target.value as JobSearch["sort"] })} className="h-8 rounded-md border border-border bg-background px-2 text-xs"><option value="date">Newest first</option><option value="match">Best match</option><option value="salary">Highest salary</option></select>}</div>
           </div>
-          {view === "recommended" && <div className="mb-5"><AiSuggestions userId={user.id} profileReady={!!profile?.onboarding_completed} /></div>}
           <div className="space-y-4">{visible.map(({ job, match }) => <DashboardJobCard key={job.id} job={job} match={match} saved={savedSet.has(job.id)} saving={toggle.isPending && toggle.variables?.jobId === job.id} onSave={() => toggle.mutate({ jobId: job.id, saved: savedSet.has(job.id) })} />)}</div>
-          {!results.length && <div className="py-20 text-center"><Search className="mx-auto mb-4 h-8 w-8 text-muted-foreground" /><h2 className="font-semibold">{view === "recommended" && !resume ? "Add your resume to find matching roles" : "No openings match these filters"}</h2><div className="mt-4 flex justify-center gap-2"><Button variant="outline" onClick={clear}>Clear filters</Button><Button asChild><Link to="/app/resumes">Resume Studio</Link></Button></div></div>}
+          {!results.length && <div className="py-20 text-center"><Search className="mx-auto mb-4 h-8 w-8 text-muted-foreground" /><h2 className="font-semibold">{view === "recommended" ? recommendationReady ? "No matching jobs found" : "Complete your profile or upload a resume" : "No openings match these filters"}</h2><div className="mt-4 flex flex-wrap justify-center gap-2">{view === "recommended" && !recommendationReady ? <Button asChild variant="outline"><Link to="/onboarding">Complete your profile</Link></Button> : <Button variant="outline" onClick={clear}>Clear filters</Button>}<Button asChild><Link to="/app/resumes">{view === "recommended" && !recommendationReady ? "Upload a resume" : "Resume Studio"}</Link></Button></div></div>}
           {visible.length < results.length && <Button variant="outline" className="mt-5 w-full" onClick={() => navigate({ search: (s) => ({ ...s, page: (s.page ?? 1) + 1 }), replace: true })}>Show more ({results.length - visible.length} remaining)</Button>}
           </>}
         </section>
