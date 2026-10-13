@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- The dashboard uses `DashboardJobCard` for the wide feed presentation and reuses existing job queries, URL search schema, filters, and save mutations. Why: the reference-inspired dashboard must preserve existing job behavior without duplicating data storage.
 - Public marketing pages wrap content in `SiteLayout` (src/components/site); static marketing copy lives in `src/lib/content.ts` so pages stay data-driven.
 - Feature pages use one dynamic route `/features/$slug` driven by the `features` array — add a feature by adding data, not a route file.
 - Signed-in pages live under `src/routes/_authenticated/` (client-only gate redirects to `/login?redirect=`); app pages render inside the `_authenticated/app.tsx` shell. Why: one gate, one shell.
