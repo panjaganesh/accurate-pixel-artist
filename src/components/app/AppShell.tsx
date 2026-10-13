@@ -1,8 +1,8 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import {
-  Bell, FileText, LayoutDashboard, LogOut, Menu, MessageCircle, Settings, User, Users, BellRing,
+  Bell, FileText, LayoutDashboard, LogOut, Menu, MessageCircle, Settings, User, Users, BellRing, RefreshCw,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/site/Logo";
@@ -14,7 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
-type NavItem = { label: string; icon: typeof LayoutDashboard; to: "/app/dashboard" | "/app/profile" | "/app/jobs" | "/app/saved" | "/app/applications" | "/app/resumes" | "/app/$section"; section?: string };
+type NavItem = { label: string; icon: typeof LayoutDashboard; to: "/app/dashboard" | "/app/profile" | "/app/jobs" | "/app/saved" | "/app/applications" | "/app/resumes" | "/app/job-sync" | "/app/$section"; section?: string };
 
 export const NAV: NavItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, to: "/app/dashboard" },
@@ -25,11 +25,24 @@ export const NAV: NavItem[] = [
   { label: "Settings", icon: Settings, to: "/app/$section", section: "settings" },
 ];
 
+export const isAdminQuery = queryOptions({
+  queryKey: ["is-admin"],
+  queryFn: async () => {
+    const { data: u } = await supabase.auth.getUser();
+    if (!u.user) return false;
+    const { data } = await supabase.rpc("has_role", { _user_id: u.user.id, _role: "admin" });
+    return !!data;
+  },
+  staleTime: 5 * 60_000,
+});
+
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const { data: isAdmin } = useQuery(isAdminQuery);
+  const items: NavItem[] = isAdmin ? [...NAV.slice(0, -1), { label: "Job Sync", icon: RefreshCw, to: "/app/job-sync" }, NAV[NAV.length - 1]!] : NAV;
   return (
     <nav aria-label="App" className="flex flex-col gap-1 p-3">
-      {NAV.map((n) => {
+      {items.map((n) => {
         const href = n.section ? `/app/${n.section}` : n.to;
         const active = path === href || (href !== "/app/dashboard" && path.startsWith(href + "/"));
         return (
@@ -83,7 +96,7 @@ export function AppShell({ email, name, children }: { email: string; name?: stri
       <div className="lg:pl-52">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur md:px-8">
           <Button variant="ghost" size="icon" className="rounded-lg lg:hidden" onClick={() => setOpen(true)} aria-label="Open navigation"><Menu /></Button>
-          <span className="text-sm font-bold">{isDashboard ? "JOBS" : NAV.find((n) => path === (n.section ? `/app/${n.section}` : n.to))?.label || "CareerPilot"}</span>
+          <span className="text-sm font-bold">{isDashboard ? "JOBS" : [...NAV, { label: "Job Sync", to: "/app/job-sync" } as NavItem].find((n) => path === (n.section ? `/app/${n.section}` : n.to))?.label || "CareerPilot"}</span>
           <div className="flex-1" />
           <Popover>
             <PopoverTrigger className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-muted" aria-label="Notifications"><Bell className="h-5 w-5" /></PopoverTrigger>
