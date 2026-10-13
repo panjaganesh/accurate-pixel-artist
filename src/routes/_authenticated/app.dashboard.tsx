@@ -1,188 +1,133 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { ArrowRight, Bookmark, CalendarClock, FileText, KanbanSquare, Sparkles, Target } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
+import { Search, SlidersHorizontal, RefreshCw, MapPin, ArrowRight, FileText, CheckCircle2, Circle, Sparkles, CalendarClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { Card, PageHeader } from "@/components/app/AppShell";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { profileCompletion, profileQuery } from "@/lib/auth";
 import { useState } from "react";
-import { jobsQuery, matchJob, isExpired, baseResumeQuery, resumeKeywords } from "@/lib/jobs";
-import { MatchRing } from "@/components/site/DashboardPreview";
+import { jobsQuery, matchJob, isExpired, baseResumeQuery, resumeKeywords, applicationsQuery, savedJobsQuery, jobSearchSchema, list, type JobSearch } from "@/lib/jobs";
+import { DashboardJobCard } from "@/components/jobs/DashboardJobCard";
+import { JobFilters } from "@/components/jobs/JobFilters";
+import { useToggleSave } from "@/components/jobs/useJobActions";
 import { AiSuggestions } from "@/components/jobs/AiSuggestions";
+import { cn } from "@/lib/utils";
 
-const STATUSES = ["saved", "preparing", "applied", "screening", "interview", "offer", "rejected", "withdrawn"] as const;
-
-const statsQuery = (userId: string) =>
-  queryOptions({
-    queryKey: ["dashboard-stats", userId],
-    queryFn: async () => {
-      const [saved, apps] = await Promise.all([
-        supabase.from("saved_jobs").select("id", { count: "exact", head: true }),
-        supabase.from("applications").select("id,title,company,status,interview_at,interview_tz"),
-      ]);
-      if (saved.error) throw saved.error;
-      if (apps.error) throw apps.error;
-      const rows = apps.data ?? [];
-      const byStatus = Object.fromEntries(STATUSES.map((s) => [s, rows.filter((r) => r.status === s).length]));
-      const now = Date.now();
-      const upcoming = rows
-        .filter((r) => r.interview_at && new Date(r.interview_at).getTime() > now)
-        .sort((a, b) => +new Date(a.interview_at!) - +new Date(b.interview_at!))
-        .slice(0, 3);
-      return { savedCount: saved.count ?? 0, total: rows.length, byStatus, upcoming };
-    },
-  });
+const dashboardSearch = jobSearchSchema.extend({ view: z.enum(["latest", "recommended"]).optional() });
 
 export const Route = createFileRoute("/_authenticated/app/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — CareerPilot" }, { name: "robots", content: "noindex" }] }),
-  loader: ({ context }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(profileQuery(context.user.id)),
-      context.queryClient.ensureQueryData(statsQuery(context.user.id)),
-      context.queryClient.ensureQueryData(jobsQuery),
-      context.queryClient.ensureQueryData(baseResumeQuery(context.user.id)),
-    ]),
+  validateSearch: dashboardSearch,
+  head: () => ({ meta: [
+    { title: "US Job Dashboard — CareerPilot" },
+    { name: "description", content: "Browse the latest United States job openings and compare roles with your resume and career profile." },
+    { property: "og:title", content: "US Job Dashboard — CareerPilot" },
+    { property: "og:description", content: "Your latest US openings, saved jobs, and personalized career matches." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "robots", content: "noindex" },
+  ] }),
+  loader: ({ context }) => Promise.all([
+    context.queryClient.ensureQueryData(profileQuery(context.user.id)),
+    context.queryClient.ensureQueryData(applicationsQuery(context.user.id)),
+    context.queryClient.ensureQueryData(savedJobsQuery(context.user.id)),
+    context.queryClient.ensureQueryData(jobsQuery),
+    context.queryClient.ensureQueryData(baseResumeQuery(context.user.id)),
+  ]),
   component: Dashboard,
 });
 
 function Dashboard() {
   const { user } = Route.useRouteContext();
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const qc = useQueryClient();
   const { data: profile } = useSuspenseQuery(profileQuery(user.id));
-  const { data: stats } = useSuspenseQuery(statsQuery(user.id));
-  const { data: jobs } = useSuspenseQuery(jobsQuery);
+  const { data: apps } = useSuspenseQuery(applicationsQuery(user.id));
+  const { data: saved } = useSuspenseQuery(savedJobsQuery(user.id));
+  const { data: jobs, isFetching } = useSuspenseQuery(jobsQuery);
   const { data: resume } = useSuspenseQuery(baseResumeQuery(user.id));
-  const [shown, setShown] = useState(15);
+  const toggle = useToggleSave(user.id);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const completion = profileCompletion(profile);
   const resumeKw = resumeKeywords(resume?.content);
+  const savedSet = new Set(saved.map((s) => s.job_id));
+  const view = search.view ?? "latest";
+  const patch = (p: Partial<JobSearch> & { view?: "latest" | "recommended" }) => navigate({ search: (prev) => ({ ...prev, ...p, page: undefined }), replace: true });
   const live = jobs.filter((j) => !isExpired(j));
-  const latest = [...live].sort((a, b) => +new Date(b.posted_at) - +new Date(a.posted_at));
-  const recs = live
-    .map((job) => ({ job, match: matchJob(job, profile, resumeKw) }))
-    .filter((r) => r.match.score != null && r.match.blockers.length === 0)
-    .sort((a, b) => b.match.score! - a.match.score!)
-    .slice(0, 6);
-  const first = profile?.full_name?.split(" ")[0];
-
-  const steps = [
-    !profile?.onboarding_completed && { label: "Finish setting up your profile", to: "/onboarding" as const },
-    completion.percent < 100 && profile?.onboarding_completed && { label: `Add: ${completion.missing.slice(0, 2).join(", ")}`, to: "/onboarding" as const },
-    stats.savedCount === 0 && { label: "Browse jobs and save a few that interest you", to: "/app/jobs" as const },
-    stats.total === 0 && { label: "Start tracking your first application", to: "/app/applications" as const },
-    { label: "Upload or build your resume", section: "resumes" },
-  ].filter(Boolean) as { label: string; to?: "/onboarding" | "/app/jobs" | "/app/applications"; section?: string }[];
+  const companies = [...new Set(live.map((j) => j.company))].sort();
+  const skills = [...new Set(live.flatMap((j) => j.skills))].sort();
+  const results = live.map((job) => ({ job, match: matchJob(job, profile, resumeKw) })).filter(({ job, match }) => {
+    const term = search.q?.toLowerCase();
+    const salary = (job.salary_max ?? job.salary_min ?? 0) * ({ year: 1, month: 12, hour: 2080 }[job.salary_period ?? "year"] ?? 1);
+    return (!term || [job.title, job.company, job.description, ...job.skills].join(" ").toLowerCase().includes(term)) &&
+      (!search.location || job.location?.toLowerCase().includes(search.location.toLowerCase())) &&
+      (!search.mode || list(search.mode).includes(job.work_mode ?? "")) &&
+      (!search.type || list(search.type).includes(job.employment_type ?? "")) &&
+      (!search.level || list(search.level).includes(job.experience_level ?? "")) &&
+      (!search.industry || list(search.industry).includes(job.industry ?? "")) &&
+      (!search.company || list(search.company).includes(job.company)) &&
+      (!search.skills || list(search.skills).every((s) => job.skills.includes(s))) &&
+      (!search.salaryMin || salary >= search.salaryMin) &&
+      (!search.currency || job.salary_currency === search.currency) &&
+      (!search.posted || +new Date(job.posted_at) >= Date.now() - search.posted * 86400000) &&
+      (!search.sponsorship || job.sponsorship === true) &&
+      (!search.matchMin || (match.score ?? 0) >= search.matchMin) &&
+      (view !== "recommended" || (match.score != null && match.blockers.length === 0));
+  }).sort((a, b) => {
+    const newest = +new Date(b.job.posted_at) - +new Date(a.job.posted_at);
+    if (search.sort === "salary") return (b.job.salary_max ?? b.job.salary_min ?? 0) - (a.job.salary_max ?? a.job.salary_min ?? 0);
+    return (search.sort === "match" || (view === "recommended" && !search.sort)) ? (b.match.score ?? -1) - (a.match.score ?? -1) || newest : newest;
+  });
+  const visible = results.slice(0, 15 * (search.page ?? 1));
+  const filterCount = Object.entries(search).filter(([key, value]) => !["view", "sort", "page", "job"].includes(key) && value != null && value !== "").length;
+  const upcoming = apps.filter((a) => a.interview_at && +new Date(a.interview_at) > Date.now()).sort((a, b) => +new Date(a.interview_at ?? "") - +new Date(b.interview_at ?? "")).slice(0, 3);
+  const clear = () => navigate({ search: { view }, replace: true });
+  const selectClass = "h-9 max-w-full rounded-md border border-border bg-mint px-2 text-xs font-medium text-accent-foreground";
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <PageHeader title={first ? `Welcome back, ${first}` : "Welcome to CareerPilot"} description="Here's where your search stands today." />
-
-      {!profile?.onboarding_completed && (
-        <Card className="mb-6 flex flex-wrap items-center justify-between gap-4 border-primary/30 bg-mint">
-          <div>
-            <p className="font-semibold">Let's personalize your matches</p>
-            <p className="text-sm text-muted-foreground">A few minutes of setup unlocks explained match scores.</p>
-          </div>
-          <Button asChild><Link to="/onboarding">Continue setup <ArrowRight /></Link></Button>
-        </Card>
-      )}
-
-      <div className="grid gap-6 md:grid-cols-3">
-        <Card>
-          <div className="flex items-center justify-between"><p className="text-sm font-medium text-muted-foreground">Profile completion</p><Target className="h-4 w-4 text-primary" /></div>
-          <p className="mt-3 font-display text-3xl font-bold">{completion.percent}%</p>
-          <Progress value={completion.percent} className="mt-3 h-2" aria-label="Profile completion" />
-          {completion.missing.length > 0 && <p className="mt-3 text-xs text-muted-foreground">Missing: {completion.missing.slice(0, 3).join(", ")}{completion.missing.length > 3 ? "…" : ""}</p>}
-        </Card>
-        <Card>
-          <div className="flex items-center justify-between"><p className="text-sm font-medium text-muted-foreground">Saved jobs</p><Bookmark className="h-4 w-4 text-primary" /></div>
-          <p className="mt-3 font-display text-3xl font-bold">{stats.savedCount}</p>
-          <Link to="/app/saved" className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">View saved <ArrowRight className="h-4 w-4" /></Link>
-        </Card>
-        <Card>
-          <div className="flex items-center justify-between"><p className="text-sm font-medium text-muted-foreground">Applications</p><KanbanSquare className="h-4 w-4 text-primary" /></div>
-          <p className="mt-3 font-display text-3xl font-bold">{stats.total}</p>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {STATUSES.filter((s) => stats.byStatus[s]).map((s) => (
-              <span key={s} className="rounded-md bg-muted px-2 py-0.5 text-xs capitalize text-muted-foreground">{s}: {stats.byStatus[s]}</span>
-            ))}
-            {stats.total === 0 && <span className="text-xs text-muted-foreground">No applications tracked yet.</span>}
-          </div>
-        </Card>
-      </div>
-
-      <div className="mt-6"><AiSuggestions userId={user.id} profileReady={!!profile?.onboarding_completed} /></div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Card>
-          <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /><h2 className="font-semibold">Matched to your resume & profile</h2></div>
-          {resumeKw.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Using {resumeKw.length} keywords from your resume: {resumeKw.slice(0, 8).join(", ")}{resumeKw.length > 8 ? "…" : ""}</p>}
-          {recs.length === 0 ? (
-            <div className="mt-6 rounded-xl border border-dashed border-border p-8 text-center">
-              <p className="font-medium">No recommendations yet</p>
-              <p className="mt-1 text-sm text-muted-foreground">Upload your resume or add skills and target roles to get scored matches.</p>
-            </div>
-          ) : (
-            <ul className="mt-4 divide-y divide-border">
-              {recs.map(({ job, match }) => (
-                <li key={job.id}>
-                  <Link to="/app/jobs" search={{ job: job.id }} className="flex min-h-14 items-center gap-3 py-3">
-                    <MatchRing value={match.score!} size={40} />
-                    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{job.title}</span><span className="block truncate text-sm text-muted-foreground">{job.company} · {job.location}</span></span>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-3 text-xs text-muted-foreground">Rule-based estimates of fit, not predictions of offers.</p>
-        </Card>
-        <div className="space-y-6">
-          <Card>
-            <div className="flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /><h2 className="font-semibold">Upcoming interviews</h2></div>
-            {stats.upcoming.length === 0 ? (
-              <p className="mt-4 text-sm text-muted-foreground">No interviews scheduled. Add dates in your application tracker.</p>
-            ) : (
-              <ul className="mt-4 space-y-3">
-                {stats.upcoming.map((u) => (
-                  <li key={u.id} className="text-sm"><p className="font-medium">{u.title} · {u.company}</p><p className="text-muted-foreground">{new Date(u.interview_at!).toLocaleString()} {u.interview_tz ?? ""}</p></li>
-                ))}
-              </ul>
-            )}
-          </Card>
-          <Card>
-            <div className="flex items-center gap-2"><FileText className="h-4 w-4 text-primary" /><h2 className="font-semibold">Next steps</h2></div>
-            <ul className="mt-4 space-y-1">
-              {steps.map((s) => (
-                <li key={s.label}>
-                  {s.to ? (
-                    <Link to={s.to} className="flex min-h-11 items-center justify-between rounded-lg px-2 text-sm hover:bg-muted">{s.label}<ArrowRight className="h-4 w-4 text-muted-foreground" /></Link>
-                  ) : (
-                    <Link to="/app/$section" params={{ section: s.section! }} className="flex min-h-11 items-center justify-between rounded-lg px-2 text-sm hover:bg-muted">{s.label}<ArrowRight className="h-4 w-4 text-muted-foreground" /></Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </Card>
+    <div className="mx-auto max-w-[1600px]">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border bg-background py-3">
+        <h1 className="sr-only">US job dashboard</h1>
+        <div className="flex items-center gap-5 text-sm" role="tablist" aria-label="Job feed">
+          {([['latest', 'All openings'], ['recommended', 'Recommended']] as const).map(([value, label]) => <Button key={value} variant="ghost" role="tab" aria-selected={view === value} onClick={() => patch({ view: value, sort: undefined })} className={cn("h-10 rounded-none border-b-2 px-0 hover:bg-transparent", view === value ? "border-foreground text-foreground" : "border-transparent text-muted-foreground")}>{label}</Button>)}
         </div>
+        <Link to="/app/saved" className="flex items-center gap-1.5 text-sm font-medium">Saved <span className="rounded-full bg-muted px-1.5 text-xs">{saved.length}</span></Link>
+        <Link to="/app/applications" className="flex items-center gap-1.5 text-sm font-medium">Applications <span className="rounded-full bg-muted px-1.5 text-xs">{apps.length}</span></Link>
+        <label className="relative min-w-0 flex-1 sm:ml-auto sm:max-w-72"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label="Search by title or company" placeholder="Search by title or company" value={search.q ?? ""} onChange={(e) => patch({ q: e.target.value || undefined })} className="h-10 rounded-full border-0 bg-muted pl-9 text-xs" /></label>
       </div>
-
-      <Card className="mt-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Latest US job openings</h2>
-          <span className="text-xs text-muted-foreground">{latest.length} open roles · newest first · refreshes automatically</span>
-        </div>
-        <ul className="mt-4 divide-y divide-border">
-          {latest.slice(0, shown).map((job) => (
-            <li key={job.id}>
-              <Link to="/app/jobs" search={{ job: job.id }} className="flex min-h-14 items-center gap-3 py-3">
-                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{job.title}</span><span className="block truncate text-sm text-muted-foreground">{job.company} · {job.location ?? "United States"}{job.work_mode ? ` · ${job.work_mode}` : ""}</span></span>
-                <span className="shrink-0 text-xs text-muted-foreground">{new Date(job.posted_at).toLocaleDateString()}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {shown < latest.length && <Button variant="outline" className="mt-3 w-full" onClick={() => setShown((n) => n + 15)}>Show more</Button>}
-      </Card>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
+        <section className="min-w-0 py-5" aria-label="Job openings">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-md bg-mint px-3 text-xs font-medium text-accent-foreground"><MapPin className="h-3.5 w-3.5" />United States</span>
+            <select aria-label="Experience level" value={search.level ?? ""} onChange={(e) => patch({ level: e.target.value || undefined })} className={selectClass}><option value="">All levels</option>{["entry", "mid", "senior", "lead", "executive"].map((v) => <option key={v} value={v}>{v.charAt(0).toUpperCase() + v.slice(1)} level</option>)}</select>
+            <select aria-label="Employment type" value={search.type ?? ""} onChange={(e) => patch({ type: e.target.value || undefined })} className={selectClass}><option value="">Any employment</option>{["full_time", "part_time", "contract", "internship"].map((v) => <option key={v} value={v}>{v.replaceAll("_", " ")}</option>)}</select>
+            <select aria-label="Work mode" value={search.mode ?? ""} onChange={(e) => patch({ mode: e.target.value || undefined })} className={selectClass}><option value="">Any work mode</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="onsite">Onsite</option></select>
+            <select aria-label="Date posted" value={search.posted ?? ""} onChange={(e) => patch({ posted: e.target.value ? Number(e.target.value) : undefined })} className={selectClass}><option value="">Any date</option><option value="1">Past 24 hours</option><option value="7">Past week</option><option value="30">Past month</option></select>
+            <Button size="sm" variant="secondary" className="rounded-md" onClick={() => setFiltersOpen(true)}><SlidersHorizontal />All filters{filterCount ? ` (${filterCount})` : ""}</Button>
+            {filterCount > 0 && <Button variant="ghost" size="sm" onClick={clear}>Clear</Button>}
+          </div>
+          <div className="my-5 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground" aria-live="polite"><span className="font-semibold text-foreground">{results.length}</span> {view === "recommended" ? "matching roles" : "current openings"}<span className="mx-2">·</span><span className="inline-block h-1.5 w-1.5 rounded-full bg-primary" /> Updating automatically</p>
+            <div className="flex items-center gap-1"><Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Refresh job openings" title="Refresh job openings" disabled={isFetching} onClick={() => qc.invalidateQueries({ queryKey: jobsQuery.queryKey })}><RefreshCw className={cn(isFetching && "animate-spin")} /></Button><select aria-label="Sort jobs" value={search.sort ?? (view === "recommended" ? "match" : "date")} onChange={(e) => patch({ sort: e.target.value as JobSearch["sort"] })} className="h-8 rounded-md border border-border bg-background px-2 text-xs"><option value="date">Newest first</option><option value="match">Best match</option><option value="salary">Highest salary</option></select></div>
+          </div>
+          {view === "recommended" && <div className="mb-5"><AiSuggestions userId={user.id} profileReady={!!profile?.onboarding_completed} /></div>}
+          <div className="space-y-4">{visible.map(({ job, match }) => <DashboardJobCard key={job.id} job={job} match={match} saved={savedSet.has(job.id)} saving={toggle.isPending && toggle.variables?.jobId === job.id} onSave={() => toggle.mutate({ jobId: job.id, saved: savedSet.has(job.id) })} />)}</div>
+          {!results.length && <div className="py-20 text-center"><Search className="mx-auto mb-4 h-8 w-8 text-muted-foreground" /><h2 className="font-semibold">{view === "recommended" && !resume ? "Add your resume to find matching roles" : "No openings match these filters"}</h2><div className="mt-4 flex justify-center gap-2"><Button variant="outline" onClick={clear}>Clear filters</Button><Button asChild><Link to="/app/resumes">Resume Studio</Link></Button></div></div>}
+          {visible.length < results.length && <Button variant="outline" className="mt-5 w-full" onClick={() => navigate({ search: (s) => ({ ...s, page: (s.page ?? 1) + 1 }), replace: true })}>Show more ({results.length - visible.length} remaining)</Button>}
+        </section>
+        <aside className="border-t border-border bg-background px-1 py-5 xl:border-l xl:border-t-0 xl:pl-5" aria-label="Your career profile">
+          <div className="sticky top-20 space-y-6">
+            <div className="flex items-center gap-3 border-b border-border pb-5"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground">{(profile?.full_name || user.email || "U").charAt(0).toUpperCase()}</span><div className="min-w-0"><p className="truncate text-sm font-semibold">{profile?.full_name || "Your profile"}</p><Link to="/app/profile" className="text-xs text-muted-foreground hover:text-primary">View profile</Link></div></div>
+            <section><div className="flex items-center justify-between"><h2 className="text-sm font-semibold">Your search preferences</h2><Button asChild variant="ghost" size="icon" className="h-8 w-8" title="Edit preferences"><Link to="/onboarding" aria-label="Edit preferences"><SlidersHorizontal /></Link></Button></div><p className="mt-3 border-l-2 border-primary pl-3 text-xs leading-relaxed">{profile?.target_roles.length ? profile.target_roles.join(", ") : "All roles"}<br /><span className="text-muted-foreground">Within the United States</span></p></section>
+            <section className="border-y border-border py-5"><h2 className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4 text-primary" />Career profile</h2><div className="my-4 flex items-center gap-3"><Progress value={completion.percent} className="h-2" aria-label="Profile completion" /><span className="text-sm font-bold">{completion.percent}%</span></div><Link to="/app/resumes" className="flex min-h-10 items-center gap-2 text-xs">{resume?.content ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <Circle className="h-4 w-4 text-muted-foreground" />} {resume?.content ? "Resume uploaded" : "Upload your resume"}<ArrowRight className="ml-auto h-3.5 w-3.5" /></Link><Link to="/onboarding" className="flex min-h-10 items-center gap-2 text-xs">{completion.percent === 100 ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <Circle className="h-4 w-4 text-muted-foreground" />} Complete your profile<ArrowRight className="ml-auto h-3.5 w-3.5" /></Link></section>
+            <section><h2 className="flex items-center gap-2 text-sm font-semibold"><FileText className="h-4 w-4 text-primary" />Resume keywords</h2>{resumeKw.length ? <div className="mt-3 flex flex-wrap gap-1.5">{resumeKw.slice(0, 12).map((k) => <span key={k} className="rounded bg-mint px-2 py-1 text-[11px] text-accent-foreground">{k}</span>)}</div> : <Link to="/app/resumes" className="mt-3 block text-xs text-primary">Add a resume <ArrowRight className="inline h-3 w-3" /></Link>}</section>
+            <section className="border-t border-border pt-5"><h2 className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="h-4 w-4 text-primary" />Upcoming interviews</h2>{upcoming.length ? upcoming.map((a) => <Link key={a.id} to="/app/applications" className="mt-3 block text-xs"><span className="font-medium">{a.company} · {a.title}</span><span className="mt-1 block text-muted-foreground">{new Date(a.interview_at ?? "").toLocaleString()}</span></Link>) : <p className="mt-3 text-xs text-muted-foreground">No interviews scheduled.</p>}</section>
+          </div>
+        </aside>
+      </div>
+      <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}><SheetContent side="right" className="overflow-y-auto"><SheetHeader><SheetTitle>Filter openings</SheetTitle></SheetHeader><div className="p-4"><JobFilters search={search} patch={patch} companies={companies} skills={skills} hasProfile={!!profile?.onboarding_completed} /><Button className="mt-5 w-full" onClick={() => setFiltersOpen(false)}>Show {results.length} jobs</Button></div></SheetContent></Sheet>
     </div>
   );
 }

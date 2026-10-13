@@ -12,6 +12,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 type NavItem = { label: string; icon: typeof LayoutDashboard; to: "/app/dashboard" | "/app/profile" | "/app/jobs" | "/app/saved" | "/app/applications" | "/app/resumes" | "/app/$section"; section?: string };
 
@@ -41,7 +42,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             params={{ section: n.section ?? "" }}
             {...(onNavigate ? { onClick: onNavigate } : {})}
             className={cn(
-              "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition",
+              "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition",
               active ? "bg-mint text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
             aria-current={active ? "page" : undefined}
@@ -58,7 +59,9 @@ export function AppShell({ email, name, children }: { email: string; name?: stri
   const [open, setOpen] = useState(false);
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const initials = (name || email).split(/\s|@/).filter(Boolean).slice(0, 2).map((s) => s[0]!.toUpperCase()).join("");
+  const initials = (name || email).split(/\s|@/).filter(Boolean).slice(0, 2).map((s) => s[0]?.toUpperCase()).join("");
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const isDashboard = path === "/app/dashboard";
 
   const signOut = async () => {
     await qc.cancelQueries();
@@ -69,7 +72,7 @@ export function AppShell({ email, name, children }: { email: string; name?: stri
 
   return (
     <div className="min-h-screen bg-app">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-border bg-sidebar lg:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-52 flex-col border-r border-border bg-sidebar lg:flex">
         <div className="flex h-16 items-center px-5"><Logo /></div>
         <NavLinks />
       </aside>
@@ -80,9 +83,10 @@ export function AppShell({ email, name, children }: { email: string; name?: stri
           <NavLinks onNavigate={() => setOpen(false)} />
         </SheetContent>
       </Sheet>
-      <div className="lg:pl-64">
+      <div className="lg:pl-52">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur md:px-8">
-          <button className="flex h-11 w-11 items-center justify-center rounded-lg lg:hidden" onClick={() => setOpen(true)} aria-label="Open navigation"><Menu /></button>
+          <Button variant="ghost" size="icon" className="rounded-lg lg:hidden" onClick={() => setOpen(true)} aria-label="Open navigation"><Menu /></Button>
+          <span className="text-sm font-bold">{isDashboard ? "JOBS" : NAV.find((n) => path === (n.section ? `/app/${n.section}` : n.to))?.label || "CareerPilot"}</span>
           <div className="flex-1" />
           <Popover>
             <PopoverTrigger className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-muted" aria-label="Notifications"><Bell className="h-5 w-5" /></PopoverTrigger>
@@ -103,7 +107,7 @@ export function AppShell({ email, name, children }: { email: string; name?: stri
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
-        <main className="px-4 py-8 md:px-8">{children}</main>
+        <main className={cn("px-4 md:px-6", isDashboard ? "py-0" : "py-8")}>{children}</main>
       </div>
     </div>
   );
