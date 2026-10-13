@@ -15,6 +15,7 @@ import { useToggleSave } from "@/components/jobs/useJobActions";
 import { AiSuggestions } from "@/components/jobs/AiSuggestions";
 import { SavedJobsContent } from "@/components/jobs/SavedJobsContent";
 import { ApplicationsContent } from "@/components/jobs/ApplicationsContent";
+import { DashboardSearchTools } from "@/components/jobs/DashboardSearchTools";
 import { cn } from "@/lib/utils";
 
 const dashboardSearch = jobSearchSchema.extend({ view: z.enum(["latest", "recommended", "saved", "applications"]).optional() });
@@ -80,7 +81,9 @@ function Dashboard() {
       (view !== "recommended" || (match.score != null && match.blockers.length === 0));
   }).sort((a, b) => {
     const newest = +new Date(b.job.posted_at) - +new Date(a.job.posted_at);
-    if (search.sort === "salary") return (b.job.salary_max ?? b.job.salary_min ?? 0) - (a.job.salary_max ?? a.job.salary_min ?? 0);
+    const yearly = (job: typeof a.job) => (job.salary_max ?? job.salary_min ?? -1) * ({ year: 1, month: 12, hour: 2080 }[job.salary_period ?? "year"] ?? 1);
+    if (search.sort === "salary") return yearly(b.job) - yearly(a.job);
+    if (search.sort === "relevance") return ((b.match.score ?? 50) - (Date.now() - +new Date(b.job.posted_at)) / 86400000) - ((a.match.score ?? 50) - (Date.now() - +new Date(a.job.posted_at)) / 86400000);
     return (search.sort === "match" || (view === "recommended" && !search.sort)) ? (b.match.score ?? -1) - (a.match.score ?? -1) || newest : newest;
   });
   const visible = results.slice(0, 15 * (search.page ?? 1));
@@ -101,6 +104,7 @@ function Dashboard() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
         <section id="dashboard-content" role="tabpanel" aria-labelledby={`dashboard-tab-${view}`} className="min-w-0 py-5">
           {view === "saved" ? <SavedJobsContent userId={user.id} /> : view === "applications" ? <ApplicationsContent userId={user.id} /> : <>
+          <DashboardSearchTools userId={user.id} search={search} patch={patch} restore={(params) => navigate({ search: { ...params, view }, replace: true })} />
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex h-9 items-center gap-1.5 rounded-md bg-mint px-3 text-xs font-medium text-accent-foreground"><MapPin className="h-3.5 w-3.5" />United States</span>
             <select aria-label="Experience level" value={search.level ?? ""} onChange={(e) => patch({ level: e.target.value || undefined })} className={selectClass}><option value="">All levels</option>{["entry", "mid", "senior", "lead", "executive"].map((v) => <option key={v} value={v}>{v.charAt(0).toUpperCase() + v.slice(1)} level</option>)}</select>
