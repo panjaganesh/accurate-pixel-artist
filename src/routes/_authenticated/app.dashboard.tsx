@@ -1,12 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { Search, SlidersHorizontal, RefreshCw, MapPin, ArrowRight, FileText, CheckCircle2, Circle, Sparkles, CalendarClock } from "lucide-react";
+import { Search, SlidersHorizontal, RefreshCw, MapPin, CalendarClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { profileCompletion, profileQuery } from "@/lib/auth";
+import { profileQuery } from "@/lib/auth";
 import { useState } from "react";
 import { jobsQuery, matchJob, isExpired, baseResumeQuery, resumeKeywords, applicationsQuery, savedJobsQuery, jobSearchSchema, list, type JobSearch } from "@/lib/jobs";
 import { DashboardJobCard } from "@/components/jobs/DashboardJobCard";
@@ -53,7 +52,6 @@ function Dashboard() {
   const { data: resume } = useSuspenseQuery(baseResumeQuery(user.id));
   const toggle = useToggleSave(user.id);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const completion = profileCompletion(profile);
   const resumeKw = resumeKeywords(resume?.content);
   const recommendationReady = hasRecommendationProfile(profile, resumeKw);
   const savedSet = new Set(saved.map((s) => s.job_id));
@@ -103,7 +101,7 @@ function Dashboard() {
         </div>
         {isFeed && <label className="relative min-w-0 flex-1 sm:ml-auto sm:max-w-72"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label="Search by title or company" placeholder="Search by title or company" value={search.q ?? ""} onChange={(e) => patch({ q: e.target.value || undefined })} className="h-10 rounded-full border-0 bg-muted pl-9 text-xs" /></label>}
       </div>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_240px]">
         <section id="dashboard-content" role="tabpanel" aria-labelledby={`dashboard-tab-${view}`} className="min-w-0 py-5">
           {view === "saved" ? <SavedJobsContent userId={user.id} /> : view === "applications" ? <ApplicationsContent userId={user.id} /> : <>
           <DashboardSearchTools userId={user.id} search={search} patch={patch} restore={(params) => navigate({ search: { ...params, view }, replace: true })} />
@@ -125,13 +123,10 @@ function Dashboard() {
           {visible.length < results.length && <Button variant="outline" className="mt-5 w-full" onClick={() => navigate({ search: (s) => ({ ...s, page: (s.page ?? 1) + 1 }), replace: true })}>Show more ({results.length - visible.length} remaining)</Button>}
           </>}
         </section>
-        <aside className="border-t border-border bg-background px-1 py-5 xl:border-l xl:border-t-0 xl:pl-5" aria-label="Your career profile">
-          <div className="sticky top-20 space-y-6">
+        <aside className="border-t border-border bg-background px-1 py-5 xl:border-l xl:border-t-0 xl:pl-5" aria-label="Profile and interviews">
+          <div className="sticky top-36 space-y-6">
             <div className="flex items-center gap-3 border-b border-border pb-5"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground">{(profile?.full_name || user.email || "U").charAt(0).toUpperCase()}</span><div className="min-w-0"><p className="truncate text-sm font-semibold">{profile?.full_name || "Your profile"}</p><Link to="/app/profile" className="text-xs text-muted-foreground hover:text-primary">View profile</Link></div></div>
-            <section><div className="flex items-center justify-between"><h2 className="text-sm font-semibold">Your search preferences</h2><Button asChild variant="ghost" size="icon" className="h-8 w-8" title="Edit preferences"><Link to="/onboarding" aria-label="Edit preferences"><SlidersHorizontal /></Link></Button></div><p className="mt-3 border-l-2 border-primary pl-3 text-xs leading-relaxed">{profile?.target_roles.length ? profile.target_roles.join(", ") : "All roles"}<br /><span className="text-muted-foreground">Within the United States</span></p></section>
-            <section className="border-y border-border py-5"><h2 className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4 text-primary" />Career profile</h2><div className="my-4 flex items-center gap-3"><Progress value={completion.percent} className="h-2" aria-label="Profile completion" /><span className="text-sm font-bold">{completion.percent}%</span></div><Link to="/app/resumes" className="flex min-h-10 items-center gap-2 text-xs">{resume?.content ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <Circle className="h-4 w-4 text-muted-foreground" />} {resume?.content ? "Resume uploaded" : "Upload your resume"}<ArrowRight className="ml-auto h-3.5 w-3.5" /></Link><Link to="/onboarding" className="flex min-h-10 items-center gap-2 text-xs">{completion.percent === 100 ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <Circle className="h-4 w-4 text-muted-foreground" />} Complete your profile<ArrowRight className="ml-auto h-3.5 w-3.5" /></Link></section>
-            <section><h2 className="flex items-center gap-2 text-sm font-semibold"><FileText className="h-4 w-4 text-primary" />Resume keywords</h2>{resumeKw.length ? <div className="mt-3 flex flex-wrap gap-1.5">{resumeKw.slice(0, 12).map((k) => <span key={k} className="rounded bg-mint px-2 py-1 text-[11px] text-accent-foreground">{k}</span>)}</div> : <Link to="/app/resumes" className="mt-3 block text-xs text-primary">Add a resume <ArrowRight className="inline h-3 w-3" /></Link>}</section>
-            <section className="border-t border-border pt-5"><h2 className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="h-4 w-4 text-primary" />Upcoming interviews</h2>{upcoming.length ? upcoming.map((a) => <Link key={a.id} to="/app/applications" className="mt-3 block text-xs"><span className="font-medium">{a.company} · {a.title}</span><span className="mt-1 block text-muted-foreground">{new Date(a.interview_at ?? "").toLocaleString()}</span></Link>) : <p className="mt-3 text-xs text-muted-foreground">No interviews scheduled.</p>}</section>
+            <section><h2 className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="h-4 w-4 text-primary" />Upcoming interviews</h2>{upcoming.length ? upcoming.map((a) => <Link key={a.id} to="/app/applications" className="mt-3 block text-xs"><span className="font-medium">{a.company} · {a.title}</span><span className="mt-1 block text-muted-foreground">{new Date(a.interview_at ?? "").toLocaleString()}</span></Link>) : <p className="mt-3 text-xs text-muted-foreground">No interviews scheduled.</p>}</section>
           </div>
         </aside>
       </div>
