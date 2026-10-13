@@ -169,19 +169,163 @@ export type Database = {
         }
         Relationships: []
       }
+      job_sources: {
+        Row: {
+          careers_url: string | null
+          consecutive_failures: number
+          created_at: string
+          enabled: boolean
+          id: string
+          identifier: string | null
+          kind: string
+          last_error: string | null
+          last_run_at: string | null
+          last_status: string | null
+          last_success_at: string | null
+          locked_until: string | null
+          name: string
+          request_delay_ms: number
+          updated_at: string
+          us_only: boolean
+        }
+        Insert: {
+          careers_url?: string | null
+          consecutive_failures?: number
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          identifier?: string | null
+          kind: string
+          last_error?: string | null
+          last_run_at?: string | null
+          last_status?: string | null
+          last_success_at?: string | null
+          locked_until?: string | null
+          name: string
+          request_delay_ms?: number
+          updated_at?: string
+          us_only?: boolean
+        }
+        Update: {
+          careers_url?: string | null
+          consecutive_failures?: number
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          identifier?: string | null
+          kind?: string
+          last_error?: string | null
+          last_run_at?: string | null
+          last_status?: string | null
+          last_success_at?: string | null
+          locked_until?: string | null
+          name?: string
+          request_delay_ms?: number
+          updated_at?: string
+          us_only?: boolean
+        }
+        Relationships: []
+      }
+      job_sync_runs: {
+        Row: {
+          duplicate_count: number
+          error: string | null
+          expired_count: number
+          fetched: number
+          finished_at: string | null
+          id: string
+          new_count: number
+          source_id: string | null
+          started_at: string
+          status: string
+          trigger: string
+          updated_count: number
+        }
+        Insert: {
+          duplicate_count?: number
+          error?: string | null
+          expired_count?: number
+          fetched?: number
+          finished_at?: string | null
+          id?: string
+          new_count?: number
+          source_id?: string | null
+          started_at?: string
+          status: string
+          trigger: string
+          updated_count?: number
+        }
+        Update: {
+          duplicate_count?: number
+          error?: string | null
+          expired_count?: number
+          fetched?: number
+          finished_at?: string | null
+          id?: string
+          new_count?: number
+          source_id?: string | null
+          started_at?: string
+          status?: string
+          trigger?: string
+          updated_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_sync_runs_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "job_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_sync_settings: {
+        Row: {
+          id: number
+          interval_minutes: number
+          last_run_at: string | null
+          missing_checks_to_expire: number
+          next_run_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: number
+          interval_minutes?: number
+          last_run_at?: string | null
+          missing_checks_to_expire?: number
+          next_run_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          interval_minutes?: number
+          last_run_at?: string | null
+          missing_checks_to_expire?: number
+          next_run_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       jobs: {
         Row: {
           benefits: string[]
+          canonical_url: string | null
           company: string
+          content_hash: string | null
           created_at: string
+          deactivated_at: string | null
           description: string | null
           employment_type: string | null
           experience_level: string | null
           expires_at: string | null
+          external_id: string | null
           id: string
           industry: string | null
+          is_active: boolean
           is_demo: boolean
+          last_seen_at: string | null
           location: string | null
+          missed_checks: number
           posted_at: string
           preferred_quals: string[]
           required_quals: string[]
@@ -191,24 +335,33 @@ export type Database = {
           salary_min: number | null
           salary_period: string | null
           skills: string[]
+          source_id: string | null
           source_name: string | null
           source_url: string | null
           sponsorship: boolean | null
           title: string
+          updated_at: string
           work_mode: string | null
         }
         Insert: {
           benefits?: string[]
+          canonical_url?: string | null
           company: string
+          content_hash?: string | null
           created_at?: string
+          deactivated_at?: string | null
           description?: string | null
           employment_type?: string | null
           experience_level?: string | null
           expires_at?: string | null
+          external_id?: string | null
           id: string
           industry?: string | null
+          is_active?: boolean
           is_demo?: boolean
+          last_seen_at?: string | null
           location?: string | null
+          missed_checks?: number
           posted_at?: string
           preferred_quals?: string[]
           required_quals?: string[]
@@ -218,24 +371,33 @@ export type Database = {
           salary_min?: number | null
           salary_period?: string | null
           skills?: string[]
+          source_id?: string | null
           source_name?: string | null
           source_url?: string | null
           sponsorship?: boolean | null
           title: string
+          updated_at?: string
           work_mode?: string | null
         }
         Update: {
           benefits?: string[]
+          canonical_url?: string | null
           company?: string
+          content_hash?: string | null
           created_at?: string
+          deactivated_at?: string | null
           description?: string | null
           employment_type?: string | null
           experience_level?: string | null
           expires_at?: string | null
+          external_id?: string | null
           id?: string
           industry?: string | null
+          is_active?: boolean
           is_demo?: boolean
+          last_seen_at?: string | null
           location?: string | null
+          missed_checks?: number
           posted_at?: string
           preferred_quals?: string[]
           required_quals?: string[]
@@ -245,10 +407,12 @@ export type Database = {
           salary_min?: number | null
           salary_period?: string | null
           skills?: string[]
+          source_id?: string | null
           source_name?: string | null
           source_url?: string | null
           sponsorship?: boolean | null
           title?: string
+          updated_at?: string
           work_mode?: string | null
         }
         Relationships: []
@@ -440,6 +604,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_job_source: {
+        Args: { _seconds: number; _source_id: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

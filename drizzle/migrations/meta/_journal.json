@@ -43,6 +43,13 @@
       "when": 1791861060711,
       "tag": "0005_add_profile_phone",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791905937917,
+      "tag": "0006_job_sync_system",
+      "breakpoints": true
     }
   ]
 }
