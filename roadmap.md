@@ -1,4 +1,5 @@
 # CareerPilot roadmap
+- [ ] Update only Profile with five scroll-linked sections, saved user data, timeline empty states, and compact skills; verify navigation.
 - [x] Redesign the signed-in dashboard with a filterable job feed, match panels, and profile sidebar; verify existing job interactions.
 - [x] Phase 1: Design system, public website (home, features, pricing, stories, FAQ, blog, about, contact, legal, 404)
 - [x] Phase 2: Lovable Cloud, auth (signup/login/reset), onboarding, profiles, app shell + dashboard
