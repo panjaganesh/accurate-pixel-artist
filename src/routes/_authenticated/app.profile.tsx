@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { EMPLOYMENT, EXPERIENCE, WORK_MODES, labelFor } from "@/components/app/FormBits";
 import { profileQuery } from "@/lib/auth";
+import { PersonalProfileEditor } from "@/components/app/PersonalProfileEditor";
 
 export const Route = createFileRoute("/_authenticated/app/profile")({
   head: () => ({ meta: [
@@ -55,6 +56,7 @@ function ProfilePage() {
   const { data: p } = useSuspenseQuery(profileQuery(user.id));
   const [active, setActive] = useState("personal");
   const [unavailable, setUnavailable] = useState<string | null>(null);
+  const [editingPersonal, setEditingPersonal] = useState(false);
   const name = p?.full_name || "Your profile";
   const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   return (
@@ -64,10 +66,11 @@ function ProfilePage() {
         <nav aria-label="Profile sections" className="sticky top-16 z-20 -mx-5 flex flex-wrap gap-x-5 gap-y-1 border-b border-border bg-background px-5 sm:-mx-8 sm:px-8 lg:-mx-12 lg:px-12">
           {SECTIONS.map(({ id, label }) => <a key={id} href={`#${id}`} onClick={(event) => { event.preventDefault(); setActive(id); document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }); }} aria-current={active === id ? "location" : undefined} className={`flex min-h-12 items-center border-b-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active === id ? "border-primary text-accent-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{label}</a>)}
         </nav>
-        <ProfileSection id="personal" title="Personal">
+        <ProfileSection id="personal" title="Personal" onEdit={() => setEditingPersonal(true)}>
           <div className="mb-7 flex items-start gap-4"><div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-mint text-xl font-semibold text-accent-foreground" aria-hidden="true">{initials}</div><div className="min-w-0"><h3 className="break-words text-xl font-semibold">{name}</h3>{p?.headline && <p className="mt-1 break-words text-sm text-muted-foreground">{p.headline}</p>}<div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground">{p?.location && <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 shrink-0" />{p.location}</span>}{user.email && <span className="flex min-w-0 items-center gap-1.5"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="break-all">{user.email}</span></span>}</div></div></div>
           <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
             <Detail label="Full name" value={p?.full_name} /><Detail label="Email" value={user.email} />
+            <Detail label="Phone" value={p?.phone} />
             <Detail label="Location" value={p?.location} /><Detail label="Professional headline" value={p?.headline} />
             <Detail label="LinkedIn" value={p?.linkedin_url} /><Detail label="Portfolio" value={p?.portfolio_url} />
             <Detail label="Target roles" value={p?.target_roles.join(", ")} /><Detail label="Industries" value={p?.industries.join(", ")} />
@@ -87,6 +90,7 @@ function ProfilePage() {
           {(p?.work_authorization || p?.needs_sponsorship != null) && <dl className="mt-6 grid gap-5 sm:grid-cols-2"><Detail label="Work authorization" value={p?.work_authorization} /><Detail label="Sponsorship" value={p?.needs_sponsorship == null ? null : p.needs_sponsorship ? "Needed" : "Not needed"} /></dl>}
         </ProfileSection>
       </div>
+      {editingPersonal && <PersonalProfileEditor profile={p} userId={user.id} email={user.email ?? ""} onClose={() => setEditingPersonal(false)} />}
       <Dialog open={unavailable !== null} onOpenChange={(open) => { if (!open) setUnavailable(null); }}><DialogContent><DialogHeader><DialogTitle>{unavailable}</DialogTitle><DialogDescription>There are no saved records for this section. Adding and editing these details is not available in this layout-only update.</DialogDescription></DialogHeader><Button variant="outline" className="justify-self-end" onClick={() => setUnavailable(null)}>Close</Button></DialogContent></Dialog>
     </div>
   );
