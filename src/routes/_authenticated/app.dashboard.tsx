@@ -124,7 +124,7 @@ function Dashboard() {
           </>}
         </section>
         <aside className="border-t border-border bg-background px-1 py-5 xl:border-l xl:border-t-0 xl:pl-5" aria-label="Profile and interviews">
-          <div className="sticky top-20 space-y-6">
+          <div className="sticky top-36 space-y-6">
             <div className="flex items-center gap-3 border-b border-border pb-5"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground">{(profile?.full_name || user.email || "U").charAt(0).toUpperCase()}</span><div className="min-w-0"><p className="truncate text-sm font-semibold">{profile?.full_name || "Your profile"}</p><Link to="/app/profile" className="text-xs text-muted-foreground hover:text-primary">View profile</Link></div></div>
             <section><h2 className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="h-4 w-4 text-primary" />Upcoming interviews</h2>{upcoming.length ? upcoming.map((a) => <Link key={a.id} to="/app/applications" className="mt-3 block text-xs"><span className="font-medium">{a.company} · {a.title}</span><span className="mt-1 block text-muted-foreground">{new Date(a.interview_at ?? "").toLocaleString()}</span></Link>) : <p className="mt-3 text-xs text-muted-foreground">No interviews scheduled.</p>}</section>
           </div>
