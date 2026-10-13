@@ -1,5 +1,5 @@
 # CareerPilot roadmap
-- [ ] Restrict Recommended to relevant eligible profile/resume matches, fixed match-first sorting, no AI suggestions; verify.
+- [x] Restrict Recommended to relevant eligible profile/resume matches, fixed match-first sorting, no AI suggestions; verify.
 - [x] Consolidate search, saved jobs, and applications into persistent Dashboard tabs; verify existing workflows.
 - [x] Enable Personal editing with validation, owner-scoped saving, phone storage, and Save/Cancel verification.
 - [x] Update only Profile with five scroll-linked sections, saved user data, timeline empty states, and compact skills; verify navigation.
