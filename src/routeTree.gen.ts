@@ -31,6 +31,7 @@ import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAppSectionRouteImport } from './routes/_authenticated/app.$section'
 import { Route as AuthenticatedAppApplicationsRouteImport } from './routes/_authenticated/app.applications'
 import { Route as AuthenticatedAppDashboardRouteImport } from './routes/_authenticated/app.dashboard'
+import { Route as AuthenticatedAppJobSyncRouteImport } from './routes/_authenticated/app.job-sync'
 import { Route as AuthenticatedAppJobsRouteImport } from './routes/_authenticated/app.jobs'
 import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/app.profile'
 import { Route as AuthenticatedAppResumesRouteImport } from './routes/_authenticated/app.resumes'
@@ -150,6 +151,11 @@ const AuthenticatedAppDashboardRoute =
     path: '/dashboard',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppJobSyncRoute = AuthenticatedAppJobSyncRouteImport.update({
+  id: '/job-sync',
+  path: '/job-sync',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppJobsRoute = AuthenticatedAppJobsRouteImport.update({
   id: '/jobs',
   path: '/jobs',
@@ -208,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/app/$section': typeof AuthenticatedAppSectionRoute
   '/app/applications': typeof AuthenticatedAppApplicationsRoute
   '/app/dashboard': typeof AuthenticatedAppDashboardRoute
+  '/app/job-sync': typeof AuthenticatedAppJobSyncRoute
   '/app/jobs': typeof AuthenticatedAppJobsRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
   '/app/resumes': typeof AuthenticatedAppResumesRoute
@@ -237,6 +244,7 @@ export interface FileRoutesByTo {
   '/app/$section': typeof AuthenticatedAppSectionRoute
   '/app/applications': typeof AuthenticatedAppApplicationsRoute
   '/app/dashboard': typeof AuthenticatedAppDashboardRoute
+  '/app/job-sync': typeof AuthenticatedAppJobSyncRoute
   '/app/jobs': typeof AuthenticatedAppJobsRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
   '/app/resumes': typeof AuthenticatedAppResumesRoute
@@ -269,6 +277,7 @@ export interface FileRoutesById {
   '/_authenticated/app/$section': typeof AuthenticatedAppSectionRoute
   '/_authenticated/app/applications': typeof AuthenticatedAppApplicationsRoute
   '/_authenticated/app/dashboard': typeof AuthenticatedAppDashboardRoute
+  '/_authenticated/app/job-sync': typeof AuthenticatedAppJobSyncRoute
   '/_authenticated/app/jobs': typeof AuthenticatedAppJobsRoute
   '/_authenticated/app/profile': typeof AuthenticatedAppProfileRoute
   '/_authenticated/app/resumes': typeof AuthenticatedAppResumesRoute
@@ -301,6 +310,7 @@ export interface FileRouteTypes {
     | '/app/$section'
     | '/app/applications'
     | '/app/dashboard'
+    | '/app/job-sync'
     | '/app/jobs'
     | '/app/profile'
     | '/app/resumes'
@@ -330,6 +340,7 @@ export interface FileRouteTypes {
     | '/app/$section'
     | '/app/applications'
     | '/app/dashboard'
+    | '/app/job-sync'
     | '/app/jobs'
     | '/app/profile'
     | '/app/resumes'
@@ -361,6 +372,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/$section'
     | '/_authenticated/app/applications'
     | '/_authenticated/app/dashboard'
+    | '/_authenticated/app/job-sync'
     | '/_authenticated/app/jobs'
     | '/_authenticated/app/profile'
     | '/_authenticated/app/resumes'
@@ -547,6 +559,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppDashboardRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/job-sync': {
+      id: '/_authenticated/app/job-sync'
+      path: '/job-sync'
+      fullPath: '/app/job-sync'
+      preLoaderRoute: typeof AuthenticatedAppJobSyncRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/jobs': {
       id: '/_authenticated/app/jobs'
       path: '/jobs'
@@ -603,6 +622,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppSectionRoute: typeof AuthenticatedAppSectionRoute
   AuthenticatedAppApplicationsRoute: typeof AuthenticatedAppApplicationsRoute
   AuthenticatedAppDashboardRoute: typeof AuthenticatedAppDashboardRoute
+  AuthenticatedAppJobSyncRoute: typeof AuthenticatedAppJobSyncRoute
   AuthenticatedAppJobsRoute: typeof AuthenticatedAppJobsRoute
   AuthenticatedAppProfileRoute: typeof AuthenticatedAppProfileRoute
   AuthenticatedAppResumesRoute: typeof AuthenticatedAppResumesRoute
@@ -616,6 +636,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppSectionRoute: AuthenticatedAppSectionRoute,
   AuthenticatedAppApplicationsRoute: AuthenticatedAppApplicationsRoute,
   AuthenticatedAppDashboardRoute: AuthenticatedAppDashboardRoute,
+  AuthenticatedAppJobSyncRoute: AuthenticatedAppJobSyncRoute,
   AuthenticatedAppJobsRoute: AuthenticatedAppJobsRoute,
   AuthenticatedAppProfileRoute: AuthenticatedAppProfileRoute,
   AuthenticatedAppResumesRoute: AuthenticatedAppResumesRoute,
