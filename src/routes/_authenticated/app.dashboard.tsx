@@ -1,12 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { Search, SlidersHorizontal, RefreshCw, MapPin, ArrowRight, FileText, CheckCircle2, Circle, Sparkles, CalendarClock } from "lucide-react";
+import { Search, SlidersHorizontal, RefreshCw, MapPin, CalendarClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { profileCompletion, profileQuery } from "@/lib/auth";
+import { profileQuery } from "@/lib/auth";
 import { useState } from "react";
 import { jobsQuery, matchJob, isExpired, baseResumeQuery, resumeKeywords, applicationsQuery, savedJobsQuery, jobSearchSchema, list, type JobSearch } from "@/lib/jobs";
 import { DashboardJobCard } from "@/components/jobs/DashboardJobCard";
@@ -53,7 +52,6 @@ function Dashboard() {
   const { data: resume } = useSuspenseQuery(baseResumeQuery(user.id));
   const toggle = useToggleSave(user.id);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const completion = profileCompletion(profile);
   const resumeKw = resumeKeywords(resume?.content);
   const recommendationReady = hasRecommendationProfile(profile, resumeKw);
   const savedSet = new Set(saved.map((s) => s.job_id));
@@ -103,7 +101,7 @@ function Dashboard() {
         </div>
         {isFeed && <label className="relative min-w-0 flex-1 sm:ml-auto sm:max-w-72"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label="Search by title or company" placeholder="Search by title or company" value={search.q ?? ""} onChange={(e) => patch({ q: e.target.value || undefined })} className="h-10 rounded-full border-0 bg-muted pl-9 text-xs" /></label>}
       </div>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_240px]">
         <section id="dashboard-content" role="tabpanel" aria-labelledby={`dashboard-tab-${view}`} className="min-w-0 py-5">
           {view === "saved" ? <SavedJobsContent userId={user.id} /> : view === "applications" ? <ApplicationsContent userId={user.id} /> : <>
           <DashboardSearchTools userId={user.id} search={search} patch={patch} restore={(params) => navigate({ search: { ...params, view }, replace: true })} />
