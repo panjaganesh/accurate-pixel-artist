@@ -21,7 +21,7 @@ export const generateAiSuggestions = createServerFn({ method: "POST" })
 
     const [{ data: profile }, { data: jobs }] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
-      supabase.from("jobs").select("id,title,company,location,work_mode,employment_type,experience_level,industry,salary_min,salary_max,salary_currency,salary_period,skills,required_quals,preferred_quals,sponsorship,expires_at,description").limit(200),
+      supabase.from("jobs").select("id,title,company,location,work_mode,employment_type,experience_level,industry,salary_min,salary_max,salary_currency,salary_period,skills,required_quals,preferred_quals,sponsorship,expires_at,description").eq("is_active", true).limit(200),
     ]);
     if (!profile) return { error: "Complete your profile first." };
     const open = (jobs ?? []).filter((j) => !j.expires_at || new Date(j.expires_at).getTime() > Date.now());
