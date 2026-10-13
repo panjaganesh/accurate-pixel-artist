@@ -13,9 +13,12 @@ import { DashboardJobCard } from "@/components/jobs/DashboardJobCard";
 import { JobFilters } from "@/components/jobs/JobFilters";
 import { useToggleSave } from "@/components/jobs/useJobActions";
 import { AiSuggestions } from "@/components/jobs/AiSuggestions";
+import { SavedJobsContent } from "@/components/jobs/SavedJobsContent";
+import { ApplicationsContent } from "@/components/jobs/ApplicationsContent";
+import { DashboardSearchTools } from "@/components/jobs/DashboardSearchTools";
 import { cn } from "@/lib/utils";
 
-const dashboardSearch = jobSearchSchema.extend({ view: z.enum(["latest", "recommended"]).optional() });
+const dashboardSearch = jobSearchSchema.extend({ view: z.enum(["latest", "recommended", "saved", "applications"]).optional() });
 
 export const Route = createFileRoute("/_authenticated/app/dashboard")({
   validateSearch: dashboardSearch,
@@ -54,7 +57,8 @@ function Dashboard() {
   const resumeKw = resumeKeywords(resume?.content);
   const savedSet = new Set(saved.map((s) => s.job_id));
   const view = search.view ?? "latest";
-  const patch = (p: Partial<JobSearch> & { view?: "latest" | "recommended" }) => navigate({ search: (prev) => ({ ...prev, ...p, page: undefined }), replace: true });
+  const patch = (p: Partial<JobSearch> & { view?: "latest" | "recommended" | "saved" | "applications" }) => navigate({ search: (prev) => ({ ...prev, ...p, page: undefined }), replace: true });
+  const isFeed = view === "latest" || view === "recommended";
   const live = jobs.filter((j) => !isExpired(j));
   const companies = [...new Set(live.map((j) => j.company))].sort();
   const skills = [...new Set(live.flatMap((j) => j.skills))].sort();
@@ -77,7 +81,9 @@ function Dashboard() {
       (view !== "recommended" || (match.score != null && match.blockers.length === 0));
   }).sort((a, b) => {
     const newest = +new Date(b.job.posted_at) - +new Date(a.job.posted_at);
-    if (search.sort === "salary") return (b.job.salary_max ?? b.job.salary_min ?? 0) - (a.job.salary_max ?? a.job.salary_min ?? 0);
+    const yearly = (job: typeof a.job) => (job.salary_max ?? job.salary_min ?? -1) * ({ year: 1, month: 12, hour: 2080 }[job.salary_period ?? "year"] ?? 1);
+    if (search.sort === "salary") return yearly(b.job) - yearly(a.job);
+    if (search.sort === "relevance") return ((b.match.score ?? 50) - (Date.now() - +new Date(b.job.posted_at)) / 86400000) - ((a.match.score ?? 50) - (Date.now() - +new Date(a.job.posted_at)) / 86400000);
     return (search.sort === "match" || (view === "recommended" && !search.sort)) ? (b.match.score ?? -1) - (a.match.score ?? -1) || newest : newest;
   });
   const visible = results.slice(0, 15 * (search.page ?? 1));
@@ -88,17 +94,17 @@ function Dashboard() {
 
   return (
     <div className="mx-auto max-w-[1600px]">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border bg-background py-3">
+      <div className="sticky top-16 z-20 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border bg-background py-3">
         <h1 className="sr-only">US job dashboard</h1>
-        <div className="flex items-center gap-5 text-sm" role="tablist" aria-label="Job feed">
-          {([['latest', 'All openings'], ['recommended', 'Recommended']] as const).map(([value, label]) => <Button key={value} variant="ghost" role="tab" aria-selected={view === value} onClick={() => patch({ view: value, sort: undefined })} className={cn("h-10 rounded-none border-b-2 px-0 hover:bg-transparent", view === value ? "border-foreground text-foreground" : "border-transparent text-muted-foreground")}>{label}</Button>)}
+        <div className="flex max-w-full flex-wrap items-center gap-x-5 gap-y-1 text-sm" role="tablist" aria-label="Job feed">
+          {([['latest', 'All openings'], ['recommended', 'Recommended'], ['saved', 'Saved Jobs'], ['applications', 'Applications']] as const).map(([value, label]) => <Button key={value} id={`dashboard-tab-${value}`} variant="ghost" role="tab" aria-selected={view === value} aria-controls="dashboard-content" onClick={() => patch({ view: value, ...(value === "latest" || value === "recommended" ? { sort: undefined } : {}) })} className={cn("h-10 rounded-none border-b-2 px-0 hover:bg-transparent", view === value ? "border-foreground text-foreground" : "border-transparent text-muted-foreground")}>{label}{value === "saved" || value === "applications" ? <span className="rounded-full bg-muted px-1.5 text-xs">{value === "saved" ? saved.length : apps.length}</span> : null}</Button>)}
         </div>
-        <Link to="/app/saved" className="flex items-center gap-1.5 text-sm font-medium">Saved <span className="rounded-full bg-muted px-1.5 text-xs">{saved.length}</span></Link>
-        <Link to="/app/applications" className="flex items-center gap-1.5 text-sm font-medium">Applications <span className="rounded-full bg-muted px-1.5 text-xs">{apps.length}</span></Link>
-        <label className="relative min-w-0 flex-1 sm:ml-auto sm:max-w-72"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label="Search by title or company" placeholder="Search by title or company" value={search.q ?? ""} onChange={(e) => patch({ q: e.target.value || undefined })} className="h-10 rounded-full border-0 bg-muted pl-9 text-xs" /></label>
+        {isFeed && <label className="relative min-w-0 flex-1 sm:ml-auto sm:max-w-72"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label="Search by title or company" placeholder="Search by title or company" value={search.q ?? ""} onChange={(e) => patch({ q: e.target.value || undefined })} className="h-10 rounded-full border-0 bg-muted pl-9 text-xs" /></label>}
       </div>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
-        <section className="min-w-0 py-5" aria-label="Job openings">
+        <section id="dashboard-content" role="tabpanel" aria-labelledby={`dashboard-tab-${view}`} className="min-w-0 py-5">
+          {view === "saved" ? <SavedJobsContent userId={user.id} /> : view === "applications" ? <ApplicationsContent userId={user.id} /> : <>
+          <DashboardSearchTools userId={user.id} search={search} patch={patch} restore={(params) => navigate({ search: { ...params, view }, replace: true })} />
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex h-9 items-center gap-1.5 rounded-md bg-mint px-3 text-xs font-medium text-accent-foreground"><MapPin className="h-3.5 w-3.5" />United States</span>
             <select aria-label="Experience level" value={search.level ?? ""} onChange={(e) => patch({ level: e.target.value || undefined })} className={selectClass}><option value="">All levels</option>{["entry", "mid", "senior", "lead", "executive"].map((v) => <option key={v} value={v}>{v.charAt(0).toUpperCase() + v.slice(1)} level</option>)}</select>
@@ -116,6 +122,7 @@ function Dashboard() {
           <div className="space-y-4">{visible.map(({ job, match }) => <DashboardJobCard key={job.id} job={job} match={match} saved={savedSet.has(job.id)} saving={toggle.isPending && toggle.variables?.jobId === job.id} onSave={() => toggle.mutate({ jobId: job.id, saved: savedSet.has(job.id) })} />)}</div>
           {!results.length && <div className="py-20 text-center"><Search className="mx-auto mb-4 h-8 w-8 text-muted-foreground" /><h2 className="font-semibold">{view === "recommended" && !resume ? "Add your resume to find matching roles" : "No openings match these filters"}</h2><div className="mt-4 flex justify-center gap-2"><Button variant="outline" onClick={clear}>Clear filters</Button><Button asChild><Link to="/app/resumes">Resume Studio</Link></Button></div></div>}
           {visible.length < results.length && <Button variant="outline" className="mt-5 w-full" onClick={() => navigate({ search: (s) => ({ ...s, page: (s.page ?? 1) + 1 }), replace: true })}>Show more ({results.length - visible.length} remaining)</Button>}
+          </>}
         </section>
         <aside className="border-t border-border bg-background px-1 py-5 xl:border-l xl:border-t-0 xl:pl-5" aria-label="Your career profile">
           <div className="sticky top-20 space-y-6">

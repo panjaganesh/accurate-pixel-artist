@@ -2,7 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import {
-  Bell, Bookmark, BriefcaseBusiness, FileText, KanbanSquare, LayoutDashboard, LogOut, Menu, MessageCircle, Settings, User, Users, BellRing,
+  Bell, FileText, LayoutDashboard, LogOut, Menu, MessageCircle, Settings, User, Users, BellRing,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/site/Logo";
@@ -18,9 +18,6 @@ type NavItem = { label: string; icon: typeof LayoutDashboard; to: "/app/dashboar
 
 export const NAV: NavItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, to: "/app/dashboard" },
-  { label: "Find Jobs", icon: BriefcaseBusiness, to: "/app/jobs" },
-  { label: "Saved Jobs", icon: Bookmark, to: "/app/saved" },
-  { label: "Applications", icon: KanbanSquare, to: "/app/applications" },
   { label: "Resume Studio", icon: FileText, to: "/app/resumes" },
   { label: "AI Copilot", icon: MessageCircle, to: "/app/$section", section: "copilot" },
   { label: "Connections", icon: Users, to: "/app/$section", section: "connections" },

@@ -1,4 +1,5 @@
 # CareerPilot roadmap
+- [x] Consolidate search, saved jobs, and applications into persistent Dashboard tabs; verify existing workflows.
 - [x] Enable Personal editing with validation, owner-scoped saving, phone storage, and Save/Cancel verification.
 - [x] Update only Profile with five scroll-linked sections, saved user data, timeline empty states, and compact skills; verify navigation.
 - [x] Redesign the signed-in dashboard with a filterable job feed, match panels, and profile sidebar; verify existing job interactions.
