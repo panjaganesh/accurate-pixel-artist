@@ -90,7 +90,7 @@ function Dashboard() {
   const filterCount = Object.entries(search).filter(([key, value]) => !["view", "sort", "page", "job"].includes(key) && value != null && value !== "").length;
   const upcoming = apps.filter((a) => a.interview_at && +new Date(a.interview_at) > Date.now()).sort((a, b) => +new Date(a.interview_at ?? "") - +new Date(b.interview_at ?? "")).slice(0, 3);
   const clear = () => navigate({ search: { view }, replace: true });
-  const selectClass = "h-9 max-w-full rounded-md border border-border bg-mint px-2 text-xs font-medium text-accent-foreground";
+  const selectClass = "h-9 max-w-full rounded-md border border-border bg-mint px-1.5 text-xs font-medium text-accent-foreground";
 
   return (
     <div className="mx-auto max-w-[1600px]">
@@ -106,7 +106,7 @@ function Dashboard() {
           {view === "saved" ? <SavedJobsContent userId={user.id} /> : view === "applications" ? <ApplicationsContent userId={user.id} /> : <>
           <DashboardSearchTools userId={user.id} search={search} patch={patch} restore={(params) => navigate({ search: { ...params, view }, replace: true })} />
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-9 items-center gap-1.5 rounded-md bg-mint px-3 text-xs font-medium text-accent-foreground"><MapPin className="h-3.5 w-3.5" />United States</span>
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-md bg-mint px-2.5 text-xs font-medium text-accent-foreground"><MapPin className="h-3.5 w-3.5" />United States</span>
             <select aria-label="Experience level" value={search.level ?? ""} onChange={(e) => patch({ level: e.target.value || undefined })} className={selectClass}><option value="">All levels</option>{["entry", "mid", "senior", "lead", "executive"].map((v) => <option key={v} value={v}>{v.charAt(0).toUpperCase() + v.slice(1)} level</option>)}</select>
             <select aria-label="Employment type" value={search.type ?? ""} onChange={(e) => patch({ type: e.target.value || undefined })} className={selectClass}><option value="">Any employment</option>{["full_time", "part_time", "contract", "internship"].map((v) => <option key={v} value={v}>{v.replaceAll("_", " ")}</option>)}</select>
             <select aria-label="Work mode" value={search.mode ?? ""} onChange={(e) => patch({ mode: e.target.value || undefined })} className={selectClass}><option value="">Any work mode</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="onsite">Onsite</option></select>
