@@ -4,7 +4,7 @@ import { compareRecommended, hasRecommendationProfile, isRelevantRecommendation 
 import { matchJob, resumeKeywords, type Job } from "@/lib/jobs";
 import type { Profile } from "@/lib/auth";
 
-const profile = { target_roles: ["Software Engineer"], skills: ["Python"], work_modes: ["remote"], preferred_locations: [], industries: [], experience_level: "mid", needs_sponsorship: false } as Profile;
+const profile: Profile = { id: "test-user", created_at: "2026-10-01", updated_at: "2026-10-01", full_name: null, headline: null, phone: null, location: null, linkedin_url: null, portfolio_url: null, employment_types: [], onboarding_completed: true, onboarding_step: 8, salary_currency: "USD", salary_period: "year", salary_min: null, salary_max: null, work_authorization: null, years_experience: null, target_roles: ["Software Engineer"], skills: ["Python"], work_modes: ["remote"], preferred_locations: [], industries: [], experience_level: "mid", needs_sponsorship: false };
 const job = { title: "Senior Software Engineer", skills: ["Python"], posted_at: "2026-10-12T00:00:00Z", expires_at: null, experience_level: "mid", work_mode: "remote", sponsorship: false } as Job;
 const relevant = (j: Job, p: Profile = profile, keywords: string[] = []) => isRelevantRecommendation(j, matchJob(j, p, keywords), p);
 

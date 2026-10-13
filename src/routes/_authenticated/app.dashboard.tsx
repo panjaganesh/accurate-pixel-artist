@@ -86,7 +86,7 @@ function Dashboard() {
     const yearly = (job: typeof a.job) => (job.salary_max ?? job.salary_min ?? -1) * ({ year: 1, month: 12, hour: 2080 }[job.salary_period ?? "year"] ?? 1);
     if (search.sort === "salary") return yearly(b.job) - yearly(a.job);
     if (search.sort === "relevance") return ((b.match.score ?? 50) - (Date.now() - +new Date(b.job.posted_at)) / 86400000) - ((a.match.score ?? 50) - (Date.now() - +new Date(a.job.posted_at)) / 86400000);
-    return (search.sort === "match" || (view === "recommended" && !search.sort)) ? (b.match.score ?? -1) - (a.match.score ?? -1) || newest : newest;
+    return search.sort === "match" ? (b.match.score ?? -1) - (a.match.score ?? -1) || newest : newest;
   });
   const visible = results.slice(0, 15 * (search.page ?? 1));
   const filterCount = Object.entries(search).filter(([key, value]) => !["view", "sort", "page", "job"].includes(key) && value != null && value !== "").length;
