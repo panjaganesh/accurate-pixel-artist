@@ -1,4 +1,5 @@
 # CareerPilot roadmap
+- [x] Remove dashboard sidebar preference, career-profile, and resume-keyword panels; widen the feed and keep the profile summary and interviews; verify.
 - [x] Restrict Recommended to relevant eligible profile/resume matches, fixed match-first sorting, no AI suggestions; verify.
 - [x] Consolidate search, saved jobs, and applications into persistent Dashboard tabs; verify existing workflows.
 - [x] Enable Personal editing with validation, owner-scoped saving, phone storage, and Save/Cancel verification.
